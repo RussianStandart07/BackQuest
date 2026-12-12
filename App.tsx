@@ -1,20 +1,53 @@
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { ErrorState } from '@/components/common/ErrorState';
+import { RootNavigator } from '@/navigation/RootNavigator';
+import { bootstrap } from '@/store/bootstrap';
+
+// Must run at module level, before the first render hides the splash screen.
+SplashScreen.preventAutoHideAsync();
+
+type Status = 'loading' | 'ready' | 'error';
 
 export default function App() {
+  const [status, setStatus] = useState<Status>('loading');
+
+  const load = useCallback(() => {
+    bootstrap().then(
+      () => setStatus('ready'),
+      (error: unknown) => {
+        console.error('Bootstrap failed', error);
+        setStatus('error');
+      },
+    );
+  }, []);
+
+  useEffect(load, [load]);
+
+  useEffect(() => {
+    if (status !== 'loading') {
+      SplashScreen.hideAsync();
+    }
+  }, [status]);
+
+  const retry = () => {
+    setStatus('loading');
+    load();
+  };
+
+  if (status === 'loading') return null;
+
   return (
-    <View style={styles.container}>
-      <Text>BackQuest</Text>
-      <StatusBar style="auto" />
-    </View>
+    <SafeAreaProvider>
+      {status === 'ready' ? (
+        <RootNavigator />
+      ) : (
+        <ErrorState message="BackQuest could not open its local data." onRetry={retry} />
+      )}
+      <StatusBar style="dark" />
+    </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

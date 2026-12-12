@@ -1,0 +1,17 @@
+export const spacing = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+} as const;
+
+export const radius = {
+  md: 16,
+  lg: 24,
+  full: 999,
+} as const;
+
+/** Floating tab bar: its height and its gap above the bottom safe-area inset. */
+export const TAB_BAR_HEIGHT = 72;
+export const TAB_BAR_MARGIN = 12;

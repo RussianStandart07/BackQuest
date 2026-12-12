@@ -7,9 +7,12 @@ function item(weightGrams: number, weightClass: WeightClass, category: GearCateg
   return {
     id: nextId++,
     name: 'Item',
+    brand: null,
     category,
     weightGrams,
     weightClass,
+    notes: null,
+    photoPath: null,
     createdAt: '2025-01-01T00:00:00.000Z',
     updatedAt: '2025-01-01T00:00:00.000Z',
   };
