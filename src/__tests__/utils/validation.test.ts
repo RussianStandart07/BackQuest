@@ -1,6 +1,11 @@
 import { MAX_BRAND_LENGTH, MAX_NAME_LENGTH, MAX_NOTE_LENGTH } from '@/constants/limits';
 import type { GearFormValues } from '@/types';
-import { parseWeightInput, validateGearInput } from '@/utils/validation';
+import {
+  parseWeightInput,
+  validateGearInput,
+  validateJournalInput,
+  type JournalFormValues,
+} from '@/utils/validation';
 
 const valid: GearFormValues = {
   name: 'Tent',
@@ -123,6 +128,90 @@ describe('validateGearInput', () => {
     expect(result).toEqual({
       ok: false,
       errors: { name: expect.any(String), weight: expect.any(String) },
+    });
+  });
+});
+
+describe('validateJournalInput', () => {
+  // Built from local time parts so the expectations hold in any time zone.
+  const now = new Date(2026, 6, 14, 12, 0);
+  const form: JournalFormValues = {
+    title: '  Evening walk ',
+    sidequestId: null,
+    questDescription: null,
+    date: '2026-07-14',
+    time: '09:05',
+    mountainRange: 'Tribeč',
+    packId: 2,
+    note: '  ',
+    photoPath: null,
+    latitude: null,
+    longitude: null,
+    completedAt: null,
+  };
+  const validate = (changes: Partial<JournalFormValues>) =>
+    validateJournalInput({ ...form, ...changes }, now);
+
+  it('needs only a title and a date and time', () => {
+    expect(validate({ mountainRange: null, packId: null })).toEqual({
+      ok: true,
+      value: {
+        sidequestId: null,
+        title: 'Evening walk',
+        questDescription: null,
+        mountainRange: null,
+        packId: null,
+        photoPath: null,
+        completedAt: new Date(2026, 6, 14, 9, 5).toISOString(),
+        latitude: null,
+        longitude: null,
+        note: null,
+      },
+    });
+  });
+
+  it('drops the range of a linked entry and the description of a standalone one', () => {
+    expect(validate({ sidequestId: 'q-001', questDescription: 'Cook.' })).toMatchObject({
+      value: { mountainRange: null, questDescription: 'Cook.' },
+    });
+    expect(validate({ questDescription: 'Cook.' })).toMatchObject({
+      value: { mountainRange: 'Tribeč', questDescription: null },
+    });
+  });
+
+  it('rejects a blank and an over-long title', () => {
+    for (const title of ['   ', 'a'.repeat(MAX_NAME_LENGTH + 1)]) {
+      expect(validate({ title })).toEqual({ ok: false, errors: { title: expect.any(String) } });
+    }
+  });
+
+  it('rejects a long note', () => {
+    expect(validate({ note: 'a'.repeat(MAX_NOTE_LENGTH) }).ok).toBe(true);
+    expect(validate({ note: 'a'.repeat(MAX_NOTE_LENGTH + 1) })).toEqual({
+      ok: false,
+      errors: { note: expect.any(String) },
+    });
+  });
+
+  it.each([
+    [{ date: '2026-02-30' }, 'date'],
+    [{ date: '' }, 'date'],
+    [{ time: '25:00' }, 'time'],
+    [{ date: '2026-07-15' }, 'date'],
+    [{ time: '12:01' }, 'time'],
+  ])('rejects %p', (changes, field) => {
+    expect(validate(changes)).toEqual({ ok: false, errors: { [field]: expect.any(String) } });
+  });
+
+  it('accepts the current minute', () => {
+    expect(validate({ time: '12:00' }).ok).toBe(true);
+  });
+
+  it('keeps the stored timestamp with its seconds while date and time are unchanged', () => {
+    const completedAt = new Date(2026, 6, 14, 9, 5, 42, 123).toISOString();
+    expect(validate({ completedAt })).toMatchObject({ value: { completedAt } });
+    expect(validate({ completedAt, time: '09:06' })).toMatchObject({
+      value: { completedAt: new Date(2026, 6, 14, 9, 6).toISOString() },
     });
   });
 });

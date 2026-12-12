@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { GearFormScreen } from '@/screens/gear/GearFormScreen';
 import { JournalDetailScreen } from '@/screens/journal/JournalDetailScreen';
+import { JournalFormScreen } from '@/screens/journal/JournalFormScreen';
 import { PackDetailScreen } from '@/screens/packs/PackDetailScreen';
 import { PackFormScreen } from '@/screens/packs/PackFormScreen';
 import { SelectGearScreen } from '@/screens/packs/SelectGearScreen';
@@ -35,6 +36,7 @@ export function RootNavigator() {
         <Stack.Screen name="SelectGear" component={SelectGearScreen} />
         <Stack.Screen name="CompleteQuest" component={CompleteQuestScreen} />
         <Stack.Screen name="JournalDetail" component={JournalDetailScreen} />
+        <Stack.Screen name="JournalForm" component={JournalFormScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

@@ -50,8 +50,10 @@ describe('completeQuest', () => {
     expect(entry).toEqual({
       id: expect.any(Number),
       sidequestId: sidequest.id,
-      questTitle: sidequest.title,
+      title: sidequest.title,
       questDescription: sidequest.description,
+      mountainRange: null,
+      packId: null,
       photoPath: 'journal/photo.jpg',
       completedAt: NOW,
       latitude: 48.4,

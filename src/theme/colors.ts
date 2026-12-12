@@ -1,3 +1,5 @@
+import type { GearCategory } from '@/types';
+
 // Light theme only (DESIGN.md section 5.1).
 export const colors = {
   background: '#FFFFFF',
@@ -12,6 +14,16 @@ export const colors = {
   itemCard: '#E0FBFD',
   panel: '#E4EAEC',
   field: '#F7FBFC',
-  /** Category bar colors; the last one is used for the combined rest. */
+  /** Neutral greys and teals; category bars use categoryColors instead. */
   segments: ['#1F5F68', '#2A8693', '#3FB3C0', '#90D3DD', '#CBD3D5'],
 } as const;
+
+/** One color per gear category, always shown with `colors.text` on top. */
+export const categoryColors: Record<GearCategory, string> = {
+  Shelter: '#8FBF9F',
+  'Sleep System': '#A9B4E0',
+  Cooking: '#E8B58F',
+  Clothing: '#D9A5B8',
+  Electronics: '#E3D08A',
+  Other: '#B8C2C4',
+};

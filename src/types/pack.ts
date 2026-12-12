@@ -24,7 +24,7 @@ export interface PackLoadoutRow extends PackItem {
 }
 
 export interface CategorySegment {
-  category: GearCategory | null;   // null = all remaining categories combined
+  category: GearCategory;
   grams: number;
 }
 
@@ -35,5 +35,5 @@ export interface PackSummary {
   plannedGrams: number;       // Σ gear.weightGrams over rows
   packedGrams: number;        // Σ gear.weightGrams over rows where isPacked
   baseGrams: number;          // Σ over rows with weightClass 'Base Weight'
-  segments: CategorySegment[];// top 4 categories by weight (desc), then the rest; no zero entries
+  segments: CategorySegment[];// one per category with weight, heaviest first; no zero entries
 }

@@ -1,8 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { GEAR_CATEGORIES, WEIGHT_CLASSES } from '@/constants/gear';
-import { colors } from '@/theme/colors';
-import { spacing } from '@/theme/spacing';
+import { categoryColors, colors } from '@/theme/colors';
+import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import type { WeightSummary } from '@/types';
 import { formatGramsAndKg } from '@/utils/weight';
@@ -19,7 +19,10 @@ export function CategoryBreakdownList({ byCategory }: { byCategory: WeightSummar
         return (
           <View key={category} style={styles.category}>
             <View style={styles.row}>
-              <Text style={styles.name}>{category}</Text>
+              <View style={styles.label}>
+                <View style={[styles.dot, { backgroundColor: categoryColors[category] }]} />
+                <Text style={styles.name}>{category}</Text>
+              </View>
               <Text style={styles.name}>{formatGramsAndKg(total)}</Text>
             </View>
             {WEIGHT_CLASSES.filter((weightClass) => weights[weightClass] > 0).map((weightClass) => (
@@ -47,6 +50,16 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     gap: spacing.sm,
+  },
+  label: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  dot: {
+    width: 12,
+    height: 12,
+    borderRadius: radius.full,
   },
   name: {
     ...typography.button,

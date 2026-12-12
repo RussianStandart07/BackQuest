@@ -27,8 +27,10 @@ export async function completeQuest({
   try {
     entry = await insertEntryAndClearActiveQuest({
       sidequestId: sidequest.id,
-      questTitle: sidequest.title,
+      title: sidequest.title,
       questDescription: sidequest.description,
+      mountainRange: null,
+      packId: null,
       photoPath,
       completedAt: nowIso(),
       latitude: coords?.latitude ?? null,

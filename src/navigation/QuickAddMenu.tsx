@@ -29,6 +29,11 @@ export function QuickAddMenu({ visible, bottomOffset, onClose }: QuickAddMenuPro
       icon: 'clipboard-text',
       onPress: () => navigation.navigate('GearForm', { mode: 'create' }),
     },
+    {
+      label: 'New journal entry',
+      icon: 'book-open-variant',
+      onPress: () => navigation.navigate('JournalForm', { mode: 'create' }),
+    },
   ] as const;
 
   return (

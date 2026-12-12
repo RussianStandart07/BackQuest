@@ -145,6 +145,7 @@ export function CompleteQuestScreen({
 
           <PhotoPickerHeader
             uri={photo}
+            imageLabel="Quest photo"
             onCamera={takePhoto}
             onGallery={choosePhoto}
             onRemove={() => setPhoto(null)}

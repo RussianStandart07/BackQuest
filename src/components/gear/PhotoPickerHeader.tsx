@@ -10,13 +10,21 @@ import { typography } from '@/theme/typography';
 interface PhotoPickerHeaderProps {
   /** Photo to show, or null for the placeholder. */
   uri: string | null;
+  /** Accessibility label of the shown photo. */
+  imageLabel?: string;
   onCamera: () => void;
   onGallery: () => void;
   onRemove: () => void;
 }
 
-/** Photo area at the top of the gear form, with the choices for changing it. */
-export function PhotoPickerHeader({ uri, onCamera, onGallery, onRemove }: PhotoPickerHeaderProps) {
+/** Photo area of a form, with the choices for changing the photo. */
+export function PhotoPickerHeader({
+  uri,
+  imageLabel = 'Item photo',
+  onCamera,
+  onGallery,
+  onRemove,
+}: PhotoPickerHeaderProps) {
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const buttonLabel = uri ? 'Change photo' : 'Add photo';
@@ -31,7 +39,7 @@ export function PhotoPickerHeader({ uri, onCamera, onGallery, onRemove }: PhotoP
     <View style={styles.area}>
       {uri ? (
         <Image
-          accessibilityLabel="Item photo"
+          accessibilityLabel={imageLabel}
           source={{ uri }}
           resizeMode="contain"
           style={styles.image}

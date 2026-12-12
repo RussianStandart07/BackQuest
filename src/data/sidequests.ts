@@ -1,4 +1,4 @@
-import type { QuestDifficulty, QuestRegion, QuestTheme, Sidequest } from '@/types';
+import type { JournalEntry, QuestDifficulty, QuestRegion, QuestTheme, Sidequest } from '@/types';
 
 import entries from './sidequests.json';
 
@@ -58,3 +58,25 @@ export function parseSidequests(data: unknown): Sidequest[] {
 }
 
 export const SIDEQUEST_POOL: Sidequest[] = parseSidequests(entries);
+
+const QUESTS_BY_ID = new Map(SIDEQUEST_POOL.map((quest) => [quest.id, quest]));
+const REGION_BY_RANGE = new Map(
+  SIDEQUEST_POOL.map((quest) => [quest.mountainRange, quest.region]),
+);
+
+/** Every mountain range of the catalog, alphabetically. */
+export const MOUNTAIN_RANGES: string[] = [...REGION_BY_RANGE.keys()].sort((a, b) =>
+  a.localeCompare(b),
+);
+
+/** A linked entry takes the place of its quest; a standalone one has its own mountain range. */
+export function entryPlace({ sidequestId, mountainRange }: JournalEntry) {
+  if (sidequestId !== null) {
+    const quest = QUESTS_BY_ID.get(sidequestId);
+    return { mountainRange: quest?.mountainRange ?? null, region: quest?.region ?? null };
+  }
+  return {
+    mountainRange,
+    region: mountainRange === null ? null : (REGION_BY_RANGE.get(mountainRange) ?? null),
+  };
+}

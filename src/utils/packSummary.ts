@@ -9,12 +9,9 @@ import type {
   PackSummary,
 } from '@/types';
 
-/** Categories with their own segment in the bar; all others are combined into one. */
-const TOP_SEGMENTS = 4;
-
 /** Heaviest categories first; ties keep the order of GEAR_CATEGORIES. */
 function toSegments(rows: PackLoadoutRow[]): CategorySegment[] {
-  const sorted = GEAR_CATEGORIES.map((category) => ({
+  return GEAR_CATEGORIES.map((category) => ({
     category,
     grams: rows.reduce(
       (sum, { gear }) => (gear.category === category ? sum + gear.weightGrams : sum),
@@ -23,10 +20,6 @@ function toSegments(rows: PackLoadoutRow[]): CategorySegment[] {
   }))
     .filter((segment) => segment.grams > 0)
     .sort((a, b) => b.grams - a.grams);
-
-  const top: CategorySegment[] = sorted.slice(0, TOP_SEGMENTS);
-  const rest = sorted.slice(TOP_SEGMENTS).reduce((sum, segment) => sum + segment.grams, 0);
-  return rest > 0 ? [...top, { category: null, grams: rest }] : top;
 }
 
 /**

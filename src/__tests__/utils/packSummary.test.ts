@@ -71,7 +71,7 @@ describe('summarizePack', () => {
     });
   });
 
-  it('has the top 4 categories by weight and then the combined rest', () => {
+  it('has one segment per category, heaviest first, with no combined rest', () => {
     const all = [
       gear(1, 'Shelter', 100),
       gear(2, 'Sleep System', 600),
@@ -87,11 +87,12 @@ describe('summarizePack', () => {
       { category: 'Sleep System', grams: 600 },
       { category: 'Cooking', grams: 500 },
       { category: 'Electronics', grams: 200 },
-      { category: null, grams: 150 },
+      { category: 'Shelter', grams: 100 },
+      { category: 'Other', grams: 50 },
     ]);
   });
 
-  it('has no rest segment and no empty segments with few categories', () => {
+  it('has no empty segments with few categories', () => {
     expect(summarizePack([row(1), row(2)], items).segments).toEqual([
       { category: 'Shelter', grams: 1200 },
       { category: 'Cooking', grams: 450 },

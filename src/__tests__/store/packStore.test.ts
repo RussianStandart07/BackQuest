@@ -3,6 +3,7 @@ import { migrate } from '@/storage/migrations';
 import { listPackItems, listPacks } from '@/storage/packRepository';
 import type { Db } from '@/storage/types';
 import { useGearStore } from '@/store/gearStore';
+import { useJournalStore } from '@/store/journalStore';
 import { usePackStore } from '@/store/packStore';
 import type { GearInput } from '@/types';
 import { summarizePack } from '@/utils/packSummary';
@@ -44,6 +45,7 @@ beforeEach(async () => {
   __setDbForTests(db);
   useGearStore.setState({ items: [], lastError: null });
   usePackStore.setState({ packs: [], rows: [], lastError: null });
+  useJournalStore.setState({ entries: [], lastError: null });
   jest.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -119,6 +121,30 @@ describe('packStore', () => {
     expect(store().rows).toHaveLength(1);
     expect(await listPackItems()).toEqual(store().rows);
     expect(useGearStore.getState().items).toHaveLength(2);
+  });
+
+  it('unlinks the journal entries of a removed pack, and only those', async () => {
+    const ids = await seed();
+    const entry = {
+      sidequestId: null,
+      title: 'Trip',
+      questDescription: null,
+      mountainRange: null,
+      photoPath: null,
+      completedAt: '2026-07-01T10:00:00.000Z',
+      latitude: null,
+      longitude: null,
+      note: null,
+    };
+    await useJournalStore.getState().create({ ...entry, packId: ids.a });
+    await useJournalStore.getState().create({ ...entry, packId: ids.b });
+
+    await store().remove(ids.a);
+
+    const packIds = () => useJournalStore.getState().entries.map((item) => item.packId);
+    expect(packIds()).toEqual([ids.b, null]);
+    await useJournalStore.getState().hydrate();
+    expect(packIds()).toEqual([ids.b, null]);
   });
 
   it('loses a deleted gear item from every pack', async () => {

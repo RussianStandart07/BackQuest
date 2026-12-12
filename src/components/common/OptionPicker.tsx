@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
@@ -11,6 +11,8 @@ interface OptionPickerProps<T extends string> {
   value: T;
   options: readonly T[];
   onChange: (value: T) => void;
+  /** The text shown for an option, when it is not the value itself. */
+  format?: (value: T) => string;
 }
 
 /** A form row that opens a list of options to choose one from. */
@@ -19,6 +21,7 @@ export function OptionPicker<T extends string>({
   value,
   options,
   onChange,
+  format = (option) => option,
 }: OptionPickerProps<T>) {
   const [open, setOpen] = useState(false);
 
@@ -26,13 +29,15 @@ export function OptionPicker<T extends string>({
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${value}`}
+        accessibilityLabel={`${label}: ${format(value)}`}
         onPress={() => setOpen(true)}
         style={styles.field}
       >
         <Text style={styles.label}>{label}</Text>
         <View style={styles.valueRow}>
-          <Text style={styles.value}>{value}</Text>
+          <Text numberOfLines={1} style={[styles.value, styles.current]}>
+            {format(value)}
+          </Text>
           <MaterialCommunityIcons name="chevron-down" size={22} color={colors.textMuted} />
         </View>
       </Pressable>
@@ -53,23 +58,25 @@ export function OptionPicker<T extends string>({
           />
           <View style={styles.sheet}>
             <Text style={styles.sheetTitle}>{label}</Text>
-            {options.map((option) => (
-              <Pressable
-                key={option}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: option === value }}
-                onPress={() => {
-                  onChange(option);
-                  setOpen(false);
-                }}
-                style={styles.option}
-              >
-                <Text style={styles.value}>{option}</Text>
-                {option === value ? (
-                  <MaterialCommunityIcons name="check" size={22} color={colors.primary} />
-                ) : null}
-              </Pressable>
-            ))}
+            <ScrollView>
+              {options.map((option) => (
+                <Pressable
+                  key={option}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: option === value }}
+                  onPress={() => {
+                    onChange(option);
+                    setOpen(false);
+                  }}
+                  style={styles.option}
+                >
+                  <Text style={[styles.value, styles.current]}>{format(option)}</Text>
+                  {option === value ? (
+                    <MaterialCommunityIcons name="check" size={22} color={colors.primary} />
+                  ) : null}
+                </Pressable>
+              ))}
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -99,6 +106,9 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.text,
   },
+  current: {
+    flexShrink: 1,
+  },
   center: {
     flex: 1,
     justifyContent: 'center',
@@ -109,6 +119,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(21, 39, 43, 0.3)',
   },
   sheet: {
+    // Long lists scroll inside the sheet.
+    maxHeight: '100%',
     paddingVertical: spacing.md,
     borderRadius: radius.md,
     backgroundColor: colors.background,

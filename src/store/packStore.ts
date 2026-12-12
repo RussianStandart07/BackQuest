@@ -12,6 +12,8 @@ import {
 } from '@/storage/packRepository';
 import type { Pack, PackInput, PackItem } from '@/types';
 
+import { useJournalStore } from './journalStore';
+
 interface PackState {
   packs: Pack[];
   /** The memberships of all packs. */
@@ -84,6 +86,7 @@ export const usePackStore = create<PackState>()((set, get) => {
         rows: get().rows.filter((row) => row.packId !== id),
         lastError: null,
       });
+      useJournalStore.getState().unlinkPack(id);
       return true;
     },
 

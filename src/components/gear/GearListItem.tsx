@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
+import { categoryColors, colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import type { GearItem } from '@/types';
@@ -14,7 +14,11 @@ interface GearListItemProps {
 
 export const GearListItem = memo(function GearListItem({ item, onPress }: GearListItemProps) {
   return (
-    <Pressable accessibilityRole="button" onPress={() => onPress(item.id)} style={styles.card}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => onPress(item.id)}
+      style={[styles.card, { borderLeftColor: categoryColors[item.category] }]}
+    >
       <View style={styles.info}>
         <Text numberOfLines={2} style={styles.name}>
           {item.name}
@@ -24,6 +28,12 @@ export const GearListItem = memo(function GearListItem({ item, onPress }: GearLi
             {item.brand}
           </Text>
         ) : null}
+        <View
+          testID="category-pill"
+          style={[styles.pill, { backgroundColor: categoryColors[item.category] }]}
+        >
+          <Text style={styles.category}>{item.category}</Text>
+        </View>
       </View>
       <Text style={styles.weight}>{formatItemWeight(item.weightGrams)}</Text>
     </Pressable>
@@ -38,8 +48,20 @@ const styles = StyleSheet.create({
     minHeight: 72,
     padding: spacing.md,
     borderRadius: radius.md,
+    borderLeftWidth: 6,
     backgroundColor: colors.itemCard,
     elevation: 2,
+  },
+  pill: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radius.full,
+  },
+  category: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.text,
   },
   info: {
     flex: 1,

@@ -1,6 +1,6 @@
 import type { Db } from './types';
 
-/** Schema v1 (DESIGN.md section 4.3). All tables are created here; later steps add none. */
+/** Schema v1 (DESIGN.md section 4.3). */
 const MIGRATION_1 = `
 CREATE TABLE gear_items (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -55,16 +55,48 @@ CREATE TABLE journal_entries (
 CREATE INDEX idx_journal_completed_at ON journal_entries(completed_at DESC);
 `;
 
-const SCHEMA_VERSION = 1;
+/**
+ * Schema v2 (DESIGN.md section 4.3.1): journal entries without a quest or photo. SQLite cannot drop
+ * NOT NULL, so the table is rebuilt and the existing entries are copied over.
+ */
+const MIGRATION_2 = `
+CREATE TABLE journal_entries_v2 (
+  id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+  sidequest_id       TEXT,
+  title              TEXT    NOT NULL CHECK (length(trim(title)) > 0),
+  quest_description  TEXT,
+  mountain_range     TEXT,
+  pack_id            INTEGER REFERENCES packs(id) ON DELETE SET NULL,
+  photo_path         TEXT,
+  completed_at       TEXT    NOT NULL,
+  latitude           REAL,
+  longitude          REAL,
+  note               TEXT,
+  CHECK ((latitude IS NULL) = (longitude IS NULL))
+);
+INSERT INTO journal_entries_v2
+  (id, sidequest_id, title, quest_description, photo_path, completed_at, latitude, longitude, note)
+  SELECT id, sidequest_id, quest_title, quest_description, photo_path, completed_at,
+         latitude, longitude, note
+  FROM journal_entries;
+DROP TABLE journal_entries;
+ALTER TABLE journal_entries_v2 RENAME TO journal_entries;
+CREATE INDEX idx_journal_completed_at ON journal_entries(completed_at DESC);
+`;
 
-/** Brings the database up to SCHEMA_VERSION. A no-op when it is already there. */
+/** The migration at index n brings the database from version n to n + 1. */
+const MIGRATIONS = [MIGRATION_1, MIGRATION_2];
+const SCHEMA_VERSION = 2;
+
+/** Applies each missing version in order. A no-op when the database is up to date. */
 export async function migrate(db: Db): Promise<void> {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
-  if ((row?.user_version ?? 0) >= SCHEMA_VERSION) return;
 
-  // The version is written in the same transaction, so a failure leaves nothing half-created.
-  await db.withTransactionAsync(async () => {
-    await db.execAsync(MIGRATION_1);
-    await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
-  });
+  for (let version = row?.user_version ?? 0; version < SCHEMA_VERSION; version += 1) {
+    // The version is written in the same transaction, so a failure leaves the previous one intact.
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(MIGRATIONS[version]);
+      await db.execAsync(`PRAGMA user_version = ${version + 1}`);
+    });
+  }
 }

@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { GEAR_CATEGORIES } from '@/constants/gear';
-import { colors } from '@/theme/colors';
+import { categoryColors, colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import type { GearItem } from '@/types';
@@ -26,7 +26,15 @@ export function CategorySummaryCard({ items }: { items: GearItem[] }) {
             accessibilityLabel={`${category}: ${counts[category]} items`}
             style={styles.track}
           >
-            <View style={[styles.fill, { width: `${(counts[category] / max) * 100}%` }]} />
+            <View
+              style={[
+                styles.fill,
+                {
+                  width: `${(counts[category] / max) * 100}%`,
+                  backgroundColor: categoryColors[category],
+                },
+              ]}
+            />
             <Text style={styles.name}>{category}</Text>
             <Text style={styles.count}>{counts[category]}</Text>
           </View>
@@ -62,7 +70,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
     overflow: 'hidden',
-    backgroundColor: colors.segments[4],
+    // White, so that the grey of "Other" stands out from the empty part.
+    backgroundColor: colors.background,
   },
   fill: {
     position: 'absolute',
@@ -70,7 +79,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     borderRadius: radius.md,
-    backgroundColor: colors.headerPill,
   },
   name: {
     ...typography.body,
