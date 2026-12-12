@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
 
 import { GearListItem } from '@/components/gear/GearListItem';
+import { GEAR_CATEGORIES } from '@/constants/gear';
 import { categoryColors } from '@/theme/colors';
 import type { GearItem } from '@/types';
 
@@ -26,5 +27,14 @@ describe('GearListItem', () => {
       backgroundColor: categoryColors.Shelter,
     });
     expect(screen.getByRole('button')).toHaveStyle({ borderLeftColor: categoryColors.Shelter });
+  });
+
+  it.each([...GEAR_CATEGORIES])('uses the color of the %s category', async (category) => {
+    await render(<GearListItem item={{ ...item, category }} onPress={jest.fn()} />);
+
+    expect(screen.getByText(category)).toBeOnTheScreen();
+    expect(screen.getByTestId('category-pill')).toHaveStyle({
+      backgroundColor: categoryColors[category],
+    });
   });
 });

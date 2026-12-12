@@ -80,6 +80,7 @@ describe('summarizePack', () => {
       gear(5, 'Electronics', 200),
       gear(6, 'Other', 50),
       gear(7, 'Clothing', 500),
+      gear(8, 'Backpack', 150),
     ];
 
     expect(summarizePack(all.map((item) => row(item.id)), all).segments).toEqual([
@@ -87,6 +88,7 @@ describe('summarizePack', () => {
       { category: 'Sleep System', grams: 600 },
       { category: 'Cooking', grams: 500 },
       { category: 'Electronics', grams: 200 },
+      { category: 'Backpack', grams: 150 },
       { category: 'Shelter', grams: 100 },
       { category: 'Other', grams: 50 },
     ]);

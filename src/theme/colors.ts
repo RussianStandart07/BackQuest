@@ -25,5 +25,6 @@ export const categoryColors: Record<GearCategory, string> = {
   Cooking: '#E8B58F',
   Clothing: '#D9A5B8',
   Electronics: '#E3D08A',
+  Backpack: '#C2A68C',
   Other: '#B8C2C4',
 };

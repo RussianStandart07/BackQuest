@@ -11,6 +11,7 @@ import { Screen } from '@/components/common/Screen';
 import { ERROR_COLOR, TextField } from '@/components/common/TextField';
 import { PhotoPickerHeader } from '@/components/gear/PhotoPickerHeader';
 import { formatCoords } from '@/components/journal/JournalCard';
+import { PackPicker } from '@/components/journal/PackPicker';
 import { MAX_NOTE_LENGTH } from '@/constants/limits';
 import { SIDEQUEST_POOL } from '@/data/sidequests';
 import { completeQuest } from '@/services/completeQuestService';
@@ -43,6 +44,7 @@ export function CompleteQuestScreen({
   );
   const [photo, setPhoto] = useState<string | null>(null);
   const [note, setNote] = useState('');
+  const [packId, setPackId] = useState<number | null>(null);
   const [coords, setCoords] = useState<Coords | null | undefined>(undefined);
   const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -96,6 +98,7 @@ export function CompleteQuestScreen({
         sidequest: quest,
         sourceUri: photo,
         note,
+        packId,
         // The lookup never rejects and gives up after a timeout, so this cannot block for long.
         coords: await coordsRequest.current,
       });
@@ -150,6 +153,10 @@ export function CompleteQuestScreen({
             onGallery={choosePhoto}
             onRemove={() => setPhoto(null)}
           />
+
+          <View style={styles.section}>
+            <PackPicker value={packId} onChange={setPackId} />
+          </View>
 
           <View style={styles.section}>
             <TextField

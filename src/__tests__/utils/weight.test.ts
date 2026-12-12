@@ -106,6 +106,7 @@ describe('countByCategory', () => {
       Cooking: 1,
       Clothing: 2,
       Electronics: 0,
+      Backpack: 0,
       Other: 0,
     });
   });

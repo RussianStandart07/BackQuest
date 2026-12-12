@@ -11,6 +11,7 @@ import { PillHeader } from '@/components/common/PillHeader';
 import { Screen } from '@/components/common/Screen';
 import { ERROR_COLOR, TextField } from '@/components/common/TextField';
 import { PhotoPickerHeader } from '@/components/gear/PhotoPickerHeader';
+import { PackPicker } from '@/components/journal/PackPicker';
 import { MOUNTAIN_RANGES, SIDEQUEST_POOL } from '@/data/sidequests';
 import {
   photoUri,
@@ -19,7 +20,6 @@ import {
   recoverPendingPhoto,
 } from '@/services/imageService';
 import { useJournalStore } from '@/store/journalStore';
-import { usePackStore } from '@/store/packStore';
 import { colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
@@ -64,7 +64,6 @@ export function JournalFormScreen({
   const [existing] = useState(() =>
     useJournalStore.getState().entries.find((entry) => entry.id === entryId),
   );
-  const packs = usePackStore((state) => state.packs);
   const [values, setValues] = useState(() => initialValues(existing));
   const [newPhotoUri, setNewPhotoUri] = useState<string | null>(null);
   const [errors, setErrors] = useState<JournalFormErrors>({});
@@ -274,15 +273,7 @@ export function JournalFormScreen({
               </View>
             ) : null}
             <View style={styles.divided}>
-              <OptionPicker
-                label="Pack"
-                value={values.packId === null ? NONE : String(values.packId)}
-                options={[NONE, ...packs.map((pack) => String(pack.id))]}
-                format={(value) =>
-                  packs.find((pack) => String(pack.id) === value)?.name ?? 'None'
-                }
-                onChange={(value) => setField('packId', value ? Number(value) : null)}
-              />
+              <PackPicker value={values.packId} onChange={(id) => setField('packId', id)} />
             </View>
           </View>
 

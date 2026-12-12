@@ -84,19 +84,72 @@ ALTER TABLE journal_entries_v2 RENAME TO journal_entries;
 CREATE INDEX idx_journal_completed_at ON journal_entries(completed_at DESC);
 `;
 
+/**
+ * Schema v3 (DESIGN.md section 4.3.2): the Backpack category. A CHECK can only change by rebuilding
+ * gear_items. Dropping that table with foreign keys on would empty every pack through the cascade.
+ */
+const MIGRATION_3 = `
+CREATE TABLE gear_items_v3 (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  name          TEXT    NOT NULL CHECK (length(trim(name)) > 0),
+  brand         TEXT,
+  category      TEXT    NOT NULL CHECK (category IN
+                  ('Shelter','Sleep System','Cooking','Clothing','Electronics','Backpack','Other')),
+  weight_grams  INTEGER NOT NULL CHECK (weight_grams > 0),
+  weight_class  TEXT    NOT NULL CHECK (weight_class IN ('Base Weight','Consumable','Worn')),
+  notes         TEXT,
+  photo_path    TEXT,
+  created_at    TEXT    NOT NULL,
+  updated_at    TEXT    NOT NULL
+);
+INSERT INTO gear_items_v3
+  SELECT id, name, brand, category, weight_grams, weight_class, notes, photo_path,
+         created_at, updated_at
+  FROM gear_items;
+-- keep the AUTOINCREMENT high-water mark, so ids of deleted gear are not reused
+DELETE FROM sqlite_sequence WHERE name = 'gear_items_v3';
+INSERT INTO sqlite_sequence (name, seq)
+  SELECT 'gear_items_v3', seq FROM sqlite_sequence WHERE name = 'gear_items';
+DROP TABLE gear_items;
+ALTER TABLE gear_items_v3 RENAME TO gear_items;
+`;
+
+interface Migration {
+  sql: string;
+  /** Set when a table that others reference is dropped, which needs foreign keys off. */
+  rebuildsReferencedTable?: boolean;
+}
+
 /** The migration at index n brings the database from version n to n + 1. */
-const MIGRATIONS = [MIGRATION_1, MIGRATION_2];
-const SCHEMA_VERSION = 2;
+const MIGRATIONS: Migration[] = [
+  { sql: MIGRATION_1 },
+  { sql: MIGRATION_2 },
+  { sql: MIGRATION_3, rebuildsReferencedTable: true },
+];
+const SCHEMA_VERSION = 3;
 
 /** Applies each missing version in order. A no-op when the database is up to date. */
 export async function migrate(db: Db): Promise<void> {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
 
   for (let version = row?.user_version ?? 0; version < SCHEMA_VERSION; version += 1) {
-    // The version is written in the same transaction, so a failure leaves the previous one intact.
-    await db.withTransactionAsync(async () => {
-      await db.execAsync(MIGRATIONS[version]);
-      await db.execAsync(`PRAGMA user_version = ${version + 1}`);
-    });
+    const { sql, rebuildsReferencedTable } = MIGRATIONS[version];
+    // SQLite ignores this PRAGMA inside a transaction.
+    if (rebuildsReferencedTable) await db.execAsync('PRAGMA foreign_keys = OFF');
+    try {
+      // The version is written in the same transaction, so a failure keeps the previous one intact.
+      await db.withTransactionAsync(async () => {
+        await db.execAsync(sql);
+        if (rebuildsReferencedTable) {
+          const broken = await db.getAllAsync('PRAGMA foreign_key_check');
+          if (broken.length > 0) {
+            throw new Error(`Migration to version ${version + 1} would break foreign keys.`);
+          }
+        }
+        await db.execAsync(`PRAGMA user_version = ${version + 1}`);
+      });
+    } finally {
+      if (rebuildsReferencedTable) await db.execAsync('PRAGMA foreign_keys = ON');
+    }
   }
 }

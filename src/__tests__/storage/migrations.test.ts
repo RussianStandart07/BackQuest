@@ -69,23 +69,36 @@ function insertJournal(
   );
 }
 
+/** Runs migrate, failing right after the statements that contain the marker. */
+async function migrateFailingAt(target: Db, marker: string): Promise<void> {
+  const execAsync = target.execAsync.bind(target);
+  const spy = jest.spyOn(target, 'execAsync').mockImplementation(async (sql) => {
+    await execAsync(sql);
+    if (sql.includes(marker)) throw new Error('forced failure');
+  });
+  await expect(migrate(target)).rejects.toThrow('forced failure');
+  spy.mockRestore();
+}
+
 /** A database as Step 6 left it: version 1 with the old journal table. */
 async function createVersion1Db(): Promise<Db> {
   const old = createTestDb();
-  // Lets the first migration through and fails the second one after its statements have run.
-  const execAsync = old.execAsync.bind(old);
-  const spy = jest.spyOn(old, 'execAsync').mockImplementation(async (sql) => {
-    await execAsync(sql);
-    if (sql.includes('journal_entries_v2')) throw new Error('forced failure');
-  });
-  await expect(migrate(old)).rejects.toThrow('forced failure');
-  spy.mockRestore();
+  await migrateFailingAt(old, 'journal_entries_v2');
   return old;
 }
 
+/** A database as Step 7 left it: version 2, without the Backpack category. */
+async function createVersion2Db(): Promise<Db> {
+  const old = createTestDb();
+  await migrateFailingAt(old, 'gear_items_v3');
+  return old;
+}
+
+const foreignKeys = () => db.getFirstAsync('PRAGMA foreign_keys');
+
 describe('migrate', () => {
-  it('brings a fresh database to version 2 with all five tables', async () => {
-    expect(await userVersion()).toBe(2);
+  it('brings a fresh database to version 3 with all five tables', async () => {
+    expect(await userVersion()).toBe(3);
     const rows = await db.getAllAsync<{ name: string }>(
       `SELECT name FROM sqlite_master
        WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name`,
@@ -96,7 +109,7 @@ describe('migrate', () => {
   it('is a no-op when run again and seeds no packs', async () => {
     const gearId = await insertGear();
     await expect(migrate(db)).resolves.toBeUndefined();
-    expect(await userVersion()).toBe(2);
+    expect(await userVersion()).toBe(3);
     expect(await count('gear_items')).toBe(1);
     expect(gearId).toBe(1);
     expect(await count('packs')).toBe(0);
@@ -110,8 +123,8 @@ describe('migrate', () => {
     db = fresh;
 
     expect(getDb()).toBe(fresh);
-    expect(await userVersion()).toBe(2);
-    expect(await db.getFirstAsync('PRAGMA foreign_keys')).toEqual({ foreign_keys: 1 });
+    expect(await userVersion()).toBe(3);
+    expect(await foreignKeys()).toEqual({ foreign_keys: 1 });
   });
 });
 
@@ -165,7 +178,7 @@ describe('migration from version 1 to 2', () => {
   it('preserves every value of the existing entries', async () => {
     await migrate(db);
 
-    expect(await userVersion()).toBe(2);
+    expect(await userVersion()).toBe(3);
     expect(await allRows()).toEqual(
       OLD_ROWS.map(({ quest_title, ...row }) => ({
         ...row,
@@ -182,13 +195,124 @@ describe('migration from version 1 to 2', () => {
     await migrate(db);
     await migrate(db);
 
-    expect(await userVersion()).toBe(2);
+    expect(await userVersion()).toBe(3);
     expect(await count('journal_entries')).toBe(2);
     expect(
       await db.getFirstAsync(
         "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_journal_completed_at'",
       ),
     ).not.toBeNull();
+  });
+});
+
+describe('migration from version 2 to 3', () => {
+  let tentId: number;
+  let stoveId: number;
+  let deletedId: number;
+
+  const snapshot = async () => ({
+    gear: await db.getAllAsync('SELECT * FROM gear_items ORDER BY id'),
+    packs: await db.getAllAsync('SELECT * FROM packs ORDER BY id'),
+    packItems: await db.getAllAsync('SELECT * FROM pack_items ORDER BY id'),
+  });
+  const packedRows = () =>
+    db.getAllAsync('SELECT pack_id, gear_item_id, is_packed FROM pack_items ORDER BY id');
+
+  beforeEach(async () => {
+    db = await createVersion2Db();
+    tentId = await insertGear(1200, 'Shelter');
+    stoveId = await insertGear(450, 'Cooking', 'Consumable');
+    await db.runAsync(
+      "UPDATE gear_items SET brand = 'MSR', notes = 'Old', photo_path = 'gear/a.jpg' WHERE id = ?",
+      tentId,
+    );
+    deletedId = await insertGear();
+    await db.runAsync('DELETE FROM gear_items WHERE id = ?', deletedId);
+
+    const weekend = await insertPack('Weekend');
+    const week = await insertPack('Week');
+    for (const packId of [weekend, week]) {
+      await insertPackItem(packId, tentId);
+      await insertPackItem(packId, stoveId);
+    }
+    await db.runAsync(
+      'UPDATE pack_items SET is_packed = 1 WHERE pack_id = ? AND gear_item_id = ?',
+      weekend, tentId,
+    );
+  });
+
+  it('starts from version 2, where Backpack is not yet allowed', async () => {
+    expect(await userVersion()).toBe(2);
+    await expect(insertGear(1, 'Backpack')).rejects.toThrow(/CHECK/);
+  });
+
+  it('keeps all gear, packs, pack rows and packed flags', async () => {
+    const before = await snapshot();
+
+    await migrate(db);
+
+    expect(await userVersion()).toBe(3);
+    expect(await snapshot()).toEqual(before);
+    expect(await packedRows()).toEqual([
+      { pack_id: 1, gear_item_id: tentId, is_packed: 1 },
+      { pack_id: 1, gear_item_id: stoveId, is_packed: 0 },
+      { pack_id: 2, gear_item_id: tentId, is_packed: 0 },
+      { pack_id: 2, gear_item_id: stoveId, is_packed: 0 },
+    ]);
+  });
+
+  it('accepts Backpack and still rejects an unknown category', async () => {
+    await migrate(db);
+
+    await expect(insertGear(1500, 'Backpack')).resolves.toBeDefined();
+    await expect(insertGear(1, 'Food')).rejects.toThrow(/CHECK/);
+  });
+
+  it('does not reuse the id of deleted gear', async () => {
+    await migrate(db);
+
+    expect(await insertGear()).toBe(deletedId + 1);
+  });
+
+  it('keeps the id high-water mark when all gear was deleted', async () => {
+    await db.runAsync('DELETE FROM gear_items');
+
+    await migrate(db);
+
+    expect(await insertGear()).toBe(deletedId + 1);
+  });
+
+  it('leaves foreign keys on, with pack rows still cascading', async () => {
+    await migrate(db);
+
+    expect(await foreignKeys()).toEqual({ foreign_keys: 1 });
+    expect(await db.getAllAsync('PRAGMA foreign_key_check')).toEqual([]);
+    await db.runAsync('DELETE FROM gear_items WHERE id = ?', tentId);
+    expect(await count('pack_items')).toBe(2);
+  });
+
+  it('leaves version 2 intact and foreign keys on when it fails', async () => {
+    const before = await snapshot();
+
+    await migrateFailingAt(db, 'gear_items_v3');
+
+    expect(await userVersion()).toBe(2);
+    expect(await snapshot()).toEqual(before);
+    expect(await foreignKeys()).toEqual({ foreign_keys: 1 });
+    await expect(insertGear(1, 'Backpack')).rejects.toThrow(/CHECK/);
+  });
+
+  it('rolls back when the foreign key check finds a broken row', async () => {
+    await db.execAsync('PRAGMA foreign_keys = OFF');
+    await insertPackItem(1, 999);
+    await db.execAsync('PRAGMA foreign_keys = ON');
+    const before = await snapshot();
+
+    await expect(migrate(db)).rejects.toThrow('foreign keys');
+
+    expect(await userVersion()).toBe(2);
+    expect(await snapshot()).toEqual(before);
+    expect(await foreignKeys()).toEqual({ foreign_keys: 1 });
   });
 });
 

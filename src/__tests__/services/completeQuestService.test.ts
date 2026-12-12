@@ -24,6 +24,7 @@ const input = {
   sourceUri: 'file:///cache/a.jpg',
   note: '  Great sunset  ',
   coords: { latitude: 48.4, longitude: 17.3 },
+  packId: null,
 };
 const NOW = '2026-07-14T09:05:00.000Z';
 
@@ -65,6 +66,18 @@ describe('completeQuest', () => {
     expect(importPhoto).toHaveBeenCalledWith('file:///cache/a.jpg', 'journal');
     expect(deleteQuietly).toHaveBeenCalledWith('file:///cache/a.jpg');
     expect(deletePhoto).not.toHaveBeenCalled();
+  });
+
+  it('stores the chosen pack on the entry', async () => {
+    const { lastInsertRowId: packId } = await db.runAsync(
+      'INSERT INTO packs (name, created_at, updated_at) VALUES (?, ?, ?)',
+      'Weekend', NOW, NOW,
+    );
+
+    const entry = await completeQuest({ ...input, packId });
+
+    expect(entry.packId).toBe(packId);
+    expect(await listEntries()).toEqual([entry]);
   });
 
   it('saves without coordinates', async () => {

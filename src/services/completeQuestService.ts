@@ -10,6 +10,8 @@ export interface CompleteQuestInput {
   sourceUri: string;
   note: string | null;
   coords: Coords | null;
+  /** The pack taken on the quest, if the user chose one. */
+  packId: number | null;
 }
 
 /**
@@ -21,6 +23,7 @@ export async function completeQuest({
   sourceUri,
   note,
   coords,
+  packId,
 }: CompleteQuestInput): Promise<JournalEntry> {
   const photoPath = await importPhoto(sourceUri, 'journal');
   let entry: JournalEntry;
@@ -30,7 +33,7 @@ export async function completeQuest({
       title: sidequest.title,
       questDescription: sidequest.description,
       mountainRange: null,
-      packId: null,
+      packId,
       photoPath,
       completedAt: nowIso(),
       latitude: coords?.latitude ?? null,

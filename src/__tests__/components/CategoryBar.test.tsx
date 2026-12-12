@@ -5,7 +5,9 @@ import { GEAR_CATEGORIES } from '@/constants/gear';
 import { categoryColors } from '@/theme/colors';
 
 describe('CategoryBar', () => {
-  it('gives each segment the color of its category', async () => {
+  it('gives each of the seven categories a segment in its own color', async () => {
+    expect(GEAR_CATEGORIES).toHaveLength(7);
+    expect(new Set(GEAR_CATEGORIES.map((category) => categoryColors[category])).size).toBe(7);
     const segments = GEAR_CATEGORIES.map((category, index) => ({ category, grams: 600 - index }));
 
     await render(<CategoryBar segments={segments} />);
