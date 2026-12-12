@@ -1022,7 +1022,7 @@ Dark palette: background `#101B1F`, headerPill `#2F5F69`, tabBar `#24505A`, tabA
 No package or `app.json` change.
 
 **Allowed files**
-`src/**` except `src/data/**`.
+`src/**` except `src/data/**`, and `App.tsx` (only so the status bar follows the theme).
 
 **Tests added or updated**
 - `migrations.test.ts`: version 4 with data migrates to 5 with every row unchanged; fresh databases reach 5.
