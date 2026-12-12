@@ -1,0 +1,74 @@
+import { GEAR_CATEGORIES, WEIGHT_CLASSES } from '@/constants/gear';
+import type { GearCategory, GearItem, WeightClass } from '@/types';
+import { computeWeightSummary, formatGrams, formatGramsAndKg, gramsToKg } from '@/utils/weight';
+
+let nextId = 1;
+function item(weightGrams: number, weightClass: WeightClass, category: GearCategory): GearItem {
+  return {
+    id: nextId++,
+    name: 'Item',
+    category,
+    weightGrams,
+    weightClass,
+    createdAt: '2025-01-01T00:00:00.000Z',
+    updatedAt: '2025-01-01T00:00:00.000Z',
+  };
+}
+
+describe('computeWeightSummary', () => {
+  it('returns all zeros for an empty list', () => {
+    const summary = computeWeightSummary([]);
+    expect(summary).toMatchObject({ base: 0, consumable: 0, worn: 0, total: 0 });
+    for (const category of GEAR_CATEGORIES) {
+      for (const weightClass of WEIGHT_CLASSES) {
+        expect(summary.byCategory[category][weightClass]).toBe(0);
+      }
+    }
+  });
+
+  it('sums mixed classes and categories', () => {
+    const summary = computeWeightSummary([
+      item(900, 'Base Weight', 'Shelter'),
+      item(600, 'Base Weight', 'Sleep System'),
+      item(100, 'Base Weight', 'Shelter'),
+      item(450, 'Consumable', 'Cooking'),
+      item(300, 'Worn', 'Clothing'),
+    ]);
+    expect(summary).toMatchObject({ base: 1600, consumable: 450, worn: 300, total: 2350 });
+    expect(summary.byCategory.Shelter['Base Weight']).toBe(1000);
+    expect(summary.byCategory.Cooking.Consumable).toBe(450);
+    expect(summary.byCategory.Clothing.Worn).toBe(300);
+    expect(summary.byCategory.Clothing['Base Weight']).toBe(0);
+  });
+
+  it('has every category and class key', () => {
+    const { byCategory } = computeWeightSummary([item(1, 'Worn', 'Other')]);
+    expect(Object.keys(byCategory)).toEqual([...GEAR_CATEGORIES]);
+    for (const category of GEAR_CATEGORIES) {
+      expect(Object.keys(byCategory[category])).toEqual([...WEIGHT_CLASSES]);
+    }
+  });
+
+  it('stays exact for large sums', () => {
+    const items = Array.from({ length: 1000 }, () => item(99_999, 'Base Weight', 'Other'));
+    expect(computeWeightSummary(items).total).toBe(99_999_000);
+  });
+});
+
+describe('weight formatting', () => {
+  it('converts grams to kilograms, shown with 2 decimals', () => {
+    expect(gramsToKg(1)).toBe(0.001);
+    expect(formatGramsAndKg(1)).toBe('1 g (0.00 kg)');
+  });
+
+  it('formats grams', () => {
+    expect(formatGrams(0)).toBe('0 g');
+    expect(formatGrams(850)).toBe('850 g');
+    expect(formatGrams(1_234_567)).toBe('1,234,567 g');
+  });
+
+  it('formats grams and kilograms', () => {
+    expect(formatGramsAndKg(2350)).toBe('2,350 g (2.35 kg)');
+    expect(formatGramsAndKg(1005)).toBe('1,005 g (1.01 kg)');
+  });
+});
