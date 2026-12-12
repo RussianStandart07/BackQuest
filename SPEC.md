@@ -24,7 +24,7 @@ Backpackers and solo hikers lack a simple, offline-first mobile tool to accurate
   * *Acceptance Criteria:* Updating or deleting an item updates the Gear Locker and the totals of every pack that contains it immediately.
 
 * **US 1.4 – Search & Filter Gear:** As a hiker, I want to search my Gear Locker and filter it by category and weight type, so that I can find an item quickly.
-  * *Acceptance Criteria:* A search field filters in real time by name, brand or notes; filter pills offer All plus the 6 categories, and All / Base / Consumable / Worn; search and both filters apply together. Each category has its own color, shown on gear cards, category summary bars and filter pills, always together with the category name.
+  * *Acceptance Criteria:* A search field filters in real time by name, brand or notes; filter pills offer All plus the 6 categories, and All / Base / Consumable / Worn; search and both filters apply together. Each category has its own color, used consistently on gear cards, category summary bars, filter pills and the segmented weight breakdown bars on pack cards and pack detail. Cards, summary bars and pills always show the category name with the color.
 
 ---
 

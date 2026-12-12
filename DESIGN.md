@@ -287,7 +287,7 @@ export interface PackLoadoutRow extends PackItem {
 }
 
 export interface CategorySegment {
-  category: GearCategory | null;   // null = all remaining categories combined
+  category: GearCategory;          // Step 4 shipped '| null' for a combined rest; removed in Step 7
   grams: number;
 }
 
@@ -298,7 +298,7 @@ export interface PackSummary {
   plannedGrams: number;       // Σ gear.weightGrams over rows
   packedGrams: number;        // Σ gear.weightGrams over rows where isPacked
   baseGrams: number;          // Σ over rows with weightClass 'Base Weight'
-  segments: CategorySegment[];// top 4 categories by weight (desc), then the rest; no zero entries
+  segments: CategorySegment[];// one per category with weight, heaviest first; no zero entries (Step 7)
 }
 ```
 
@@ -582,8 +582,8 @@ Light theme only. `theme/colors.ts` defines:
 | `cardBorder` | `#DDE7E9` | pack cards |
 | `itemCard` | `#E0FBFD` | gear item cards |
 | `panel` / `field` | `#E4EAEC` / `#F7FBFC` | summary card / form sections |
-| `segments` | `#1F5F68`, `#2A8693`, `#3FB3C0`, `#90D3DD`, `#CBD3D5` | pack category bar, last = rest |
-| `categoryColors` (Step 7) | Shelter `#8FBF9F` · Sleep System `#A9B4E0` · Cooking `#E8B58F` · Clothing `#D9A5B8` · Electronics `#E3D08A` · Other `#B8C2C4` | gear cards, summary bars, filter pills; dark `text` on top |
+| `segments` | `#1F5F68`, `#2A8693`, `#3FB3C0`, `#90D3DD`, `#CBD3D5` | neutral greys and teals; no longer used for category bars after Step 7 |
+| `categoryColors` (Step 7) | Shelter `#8FBF9F` · Sleep System `#A9B4E0` · Cooking `#E8B58F` · Clothing `#D9A5B8` · Electronics `#E3D08A` · Other `#B8C2C4` | gear cards, summary bars, filter pills, pack category bars; dark `text` on top |
 
 Shared elements:
 - **Pill header** (`PillHeader`): rounded pill at top left with a tent icon (`MaterialCommunityIcons` `tent`) and the screen title, or a back arrow on pushed screens; an optional second pill at top right holds actions. No action means no right pill.
@@ -828,9 +828,9 @@ No package or `app.json` change is needed (§2.2).
 ---
 
 ### Step 7 – Usability: journal editing, search & filters, category colors (US 1.4, 2.4, 3.4, 3.5)
-**Goal:** Search and filter Gear Locker, My Packs and Journal, give each gear category a color, and let the hiker add, edit and delete journal entries.
+**Goal:** Search and filter Gear Locker, My Packs and Journal, give each gear category a color used across the whole app, and let the hiker add, edit and delete journal entries.
 
-> **Intentional changes to earlier steps.** The journal schema, `JournalEntry` (`questTitle` becomes `title`; `sidequestId`, `questDescription`, `photoPath` become nullable), and the code and tests that use them all change in this step. That is required, not scope creep.
+> **Intentional changes to earlier steps.** The pack category bar (below), the journal schema, `JournalEntry` (`questTitle` becomes `title`; `sidequestId`, `questDescription`, `photoPath` become nullable), and the code and tests that use them all change in this step. That is required, not scope creep.
 
 **Actions**
 1. `npx expo install @testing-library/react-native test-renderer -- --save-dev`. Check the library's current docs before writing tests (its `render` and event APIs are async in v14).
@@ -841,18 +841,19 @@ No package or `app.json` change is needed (§2.2).
 6. `theme/colors.ts`: `categoryColors: Record<GearCategory, string>` per §5.1.
 7. `components/common/{SearchBar,FilterChips}.tsx`. `SearchBar` has a clear button. `FilterChips` is a horizontally scrolling single-select row with an optional color dot per chip.
 8. **Gear Locker:** search field and two chip rows (category; All/Base/Consumable/Worn) fixed above the list. Cards get a left accent border and a category pill with the name; summary bars and the breakdown use the category colors. The summary always counts all gear, not the filtered list.
-9. **My Packs:** search field above the cards.
+9. **My Packs:** search field above the cards. The category bar on pack cards and in pack detail (`CategoryBar`) uses `categoryColors`, with one segment per category that has weight, heaviest first. `summarizePack` no longer combines a "rest" segment, and `CategorySegment.category` is no longer nullable.
 10. **Journal:** search field; chips All / With Photo / Sidequests / Standalone; optional "Range" and "Pack" pickers offering only values present in the journal. Tapping a card opens `JournalDetail`; the card and the detail both have an Edit action opening `JournalForm`; the detail also has Delete behind a confirm. Cards and detail handle a missing photo.
 11. **`JournalForm`** (pre-filled in edit mode): photo (add, change, remove; reuse `PhotoPickerHeader`, with its accessibility label as a prop), Title*, Linked sidequest (picker, or none), Date (`YYYY-MM-DD`) and Time (`HH:mm`) in local time, not in the future, Mountain range (picker, only when no sidequest is linked), Pack (picker, or none), Notes, Save. No date-picker library is added. Linking a quest copies its description and clears `mountainRange`; it fills the title only if empty. GPS coordinates are kept as they are and are not editable; standalone entries have none. Creating or editing an entry never changes the active quest.
 12. "New journal entry" in `QuickAddMenu` and in the Journal empty state. Filtered-to-nothing lists show "No matches" with a button that clears search and filters. Search and filter values are screen state and are not saved.
 
 **Allowed files**
-`package.json`, `package-lock.json`, `src/types/{journal,navigation,index}.ts`, `src/utils/{search,journalFilter,validation,date}.ts`, `src/data/sidequests.ts`, `src/theme/{colors,spacing,typography}.ts`, `src/storage/{migrations,journalRepository}.ts`, `src/store/{journalStore,packStore,bootstrap}.ts`, `src/services/completeQuestService.ts`, `src/navigation/{RootNavigator,QuickAddMenu}.tsx`, `src/screens/gear/GearLockerScreen.tsx`, `src/screens/packs/PacksListScreen.tsx`, `src/screens/journal/**`, `src/screens/quests/CompleteQuestScreen.tsx`, `src/components/{common,gear,journal}/**`, `src/components/packs/PackCard.tsx`, `src/__tests__/**` (new tests, and fixture or mock updates in existing ones; existing assertions change only where this step changes behavior).
+`package.json`, `package-lock.json`, `src/types/{journal,pack,navigation,index}.ts`, `src/utils/{search,journalFilter,validation,date,packSummary}.ts`, `src/data/sidequests.ts`, `src/theme/{colors,spacing,typography}.ts`, `src/storage/{migrations,journalRepository}.ts`, `src/store/{journalStore,packStore,bootstrap}.ts`, `src/services/completeQuestService.ts`, `src/navigation/{RootNavigator,QuickAddMenu}.tsx`, `src/screens/gear/GearLockerScreen.tsx`, `src/screens/packs/PacksListScreen.tsx`, `src/screens/journal/**`, `src/screens/quests/CompleteQuestScreen.tsx`, `src/components/{common,gear,journal}/**`, `src/components/packs/{PackCard,CategoryBar}.tsx`, `src/__tests__/**` (new tests, and fixture or mock updates in existing ones; existing assertions change only where this step changes behavior).
 
 **Tests added**
 - `migrations.test.ts`: a version-1 database with journal rows migrates to 2 with every value preserved; a fresh database reaches 2; running again is a no-op; a blank title is rejected; deleting a pack sets `pack_id` to `NULL`.
 - `journalRepository.test.ts`: create a standalone entry without photo or quest; update every editable field; delete.
 - `journalStore.test.ts`: create, update, remove; a replaced or removed photo file is deleted; a failed write deletes the newly imported photo and leaves state unchanged; order after a date change; `unlinkPack`.
+- `packSummary.test.ts`: all six categories give six segments, heaviest first, with no combined rest. A component test checks that each `CategoryBar` segment has its category color.
 - `utils/search.test.ts`, `utils/journalFilter.test.ts`: diacritics, several words, every filter alone and combined with search, empty result.
 - `utils/date.test.ts`, `utils/validation.test.ts`: round trip of date parts; invalid and future dates, blank title, long note.
 - Component tests (`src/__tests__/components/*.test.tsx`): `SearchBar` typing and clearing; `FilterChips` selection; a gear card shows its category name and color; `JournalCard` without a photo; `GearLockerScreen` filters by search plus category; `JournalFormScreen` in edit mode is pre-filled.
