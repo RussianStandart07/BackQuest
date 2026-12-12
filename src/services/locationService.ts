@@ -1,6 +1,6 @@
 import * as Location from 'expo-location';
 
-import { LOCATION_TIMEOUT_MS } from '@/constants/limits';
+import { LOCATION_MAX_AGE_MS, LOCATION_TIMEOUT_MS } from '@/constants/limits';
 import type { Coords } from '@/types';
 
 /** Asks for the permission only when it is missing and Android still allows a prompt. */
@@ -31,7 +31,8 @@ export async function getCoordsOrNull(): Promise<Coords | null> {
   try {
     if (!(await hasPermission())) return null;
     const position =
-      (await Location.getLastKnownPositionAsync()) ?? (await currentPositionWithTimeout());
+      (await Location.getLastKnownPositionAsync({ maxAge: LOCATION_MAX_AGE_MS })) ??
+      (await currentPositionWithTimeout());
     if (!position) return null;
     const { latitude, longitude } = position.coords;
     return { latitude, longitude };

@@ -200,6 +200,7 @@ export const MAX_WEIGHT_GRAMS = 100_000;    // 100 kg sanity cap
 export const MAX_NOTE_LENGTH = 500;         // gear and journal notes
 export const PHOTO_QUALITY = 0.7;
 export const LOCATION_TIMEOUT_MS = 5_000;
+export const LOCATION_MAX_AGE_MS = 120_000;  // older stored positions are ignored
 ```
 
 ```ts
@@ -612,7 +613,7 @@ Screens get display URIs through `imageService.photoUri(rel)`, which wraps `reso
 Android safeguards:
 - **Process death during camera capture:** `imageService.recoverPendingPhoto()` calls `ImagePicker.getPendingResultAsync()` on `GearForm` and `CompleteQuest` mount.
 - **Lazy permissions:** the camera permission is requested only when "Take photo" is tapped. If denied, the UI offers the gallery. The gallery path needs no storage permission.
-- **GPS:** `locationService.getCoordsOrNull()` never throws. If permission is denied it returns `null`, and it does not re-prompt when `canAskAgain === false`. Otherwise it tries `getLastKnownPositionAsync()` and then `getCurrentPositionAsync({ accuracy: Balanced })` raced against `LOCATION_TIMEOUT_MS`.
+- **GPS:** `locationService.getCoordsOrNull()` never throws. If permission is denied it returns `null`, and it does not re-prompt when `canAskAgain === false`. Otherwise it tries `getLastKnownPositionAsync({ maxAge: LOCATION_MAX_AGE_MS })`, so a stale position (for example from home) is never saved, and then `getCurrentPositionAsync({ accuracy: Balanced })` raced against `LOCATION_TIMEOUT_MS`.
 - **Double-submit guard:** the Save button is disabled while saving, so there are no concurrent writes during the transaction.
 
 ### 6.7 Offline guarantee

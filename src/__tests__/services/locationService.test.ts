@@ -1,6 +1,6 @@
 import * as Location from 'expo-location';
 
-import { LOCATION_TIMEOUT_MS } from '@/constants/limits';
+import { LOCATION_MAX_AGE_MS, LOCATION_TIMEOUT_MS } from '@/constants/limits';
 import { getCoordsOrNull } from '@/services/locationService';
 
 jest.mock('expo-location', () => ({
@@ -38,6 +38,12 @@ describe('getCoordsOrNull', () => {
     expect(await getCoordsOrNull()).toEqual({ latitude: 48.5, longitude: 17.25 });
     expect(mockRequest).not.toHaveBeenCalled();
     expect(mockCurrent).toHaveBeenCalledWith({ accuracy: Location.Accuracy.Balanced });
+  });
+
+  it('only accepts a recent last known position', async () => {
+    await getCoordsOrNull();
+
+    expect(mockLastKnown).toHaveBeenCalledWith({ maxAge: LOCATION_MAX_AGE_MS });
   });
 
   it('prefers the last known position', async () => {
