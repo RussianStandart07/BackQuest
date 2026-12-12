@@ -26,7 +26,7 @@ import { radius, spacing } from '@/theme/spacing';
 import type { GearItem, RootStackParamList } from '@/types';
 import { filterGear, type GearFilters } from '@/utils/search';
 
-const SUMMARY_HEIGHT = 320;
+const SUMMARY_HEIGHT = 390; // fits all seven category bars without scrolling
 const PAGES = ['categories', 'weights'] as const;
 
 const NO_FILTERS: GearFilters = { query: '', category: 'All', weightClass: 'All' };
