@@ -5,6 +5,7 @@ import { categoryColors, colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import type { GearItem } from '@/types';
+import { formatPrice } from '@/utils/price';
 import { formatItemWeight } from '@/utils/weight';
 
 interface GearListItemProps {
@@ -35,7 +36,10 @@ export const GearListItem = memo(function GearListItem({ item, onPress }: GearLi
           <Text style={styles.category}>{item.category}</Text>
         </View>
       </View>
-      <Text style={styles.weight}>{formatItemWeight(item.weightGrams)}</Text>
+      <View style={styles.figures}>
+        <Text style={styles.weight}>{formatItemWeight(item.weightGrams)}</Text>
+        {item.price !== null ? <Text style={styles.price}>{formatPrice(item.price)}</Text> : null}
+      </View>
     </Pressable>
   );
 });
@@ -74,6 +78,14 @@ const styles = StyleSheet.create({
   },
   brand: {
     ...typography.body,
+    color: colors.textMuted,
+  },
+  figures: {
+    alignItems: 'flex-end',
+    gap: spacing.xs,
+  },
+  price: {
+    fontSize: 14,
     color: colors.textMuted,
   },
   weight: {

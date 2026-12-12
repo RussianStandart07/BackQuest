@@ -16,6 +16,7 @@ const valid: GearFormValues = {
   weightClass: 'Base Weight',
   notes: '',
   photoPath: null,
+  priceText: '',
 };
 
 describe('parseWeightInput', () => {
@@ -59,7 +60,32 @@ describe('validateGearInput', () => {
         weightClass: 'Base Weight',
         notes: null,
         photoPath: null,
+        price: null,
       },
+    });
+  });
+
+  it.each([
+    ['149.90', 149.9],
+    [' 149,9 ', 149.9],
+    ['0', 0],
+    ['   ', null],
+  ])('reads the price %p as %p', (priceText, price) => {
+    expect(validateGearInput({ ...valid, priceText })).toMatchObject({ ok: true, value: { price } });
+  });
+
+  it.each(['-1', 'abc', '1.999', '1000001'])('rejects the price %p', (priceText) => {
+    expect(validateGearInput({ ...valid, priceText })).toEqual({
+      ok: false,
+      errors: { price: 'Enter a price such as 149.90.' },
+    });
+  });
+
+  it('reports price and weight errors together', () => {
+    const result = validateGearInput({ ...valid, priceText: 'x', weightText: '' });
+    expect(result).toEqual({
+      ok: false,
+      errors: { price: expect.any(String), weight: expect.any(String) },
     });
   });
 

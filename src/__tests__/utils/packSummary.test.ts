@@ -15,6 +15,7 @@ const gear = (
   weightClass,
   notes: null,
   photoPath: null,
+  price: null,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
 });
@@ -67,6 +68,7 @@ describe('summarizePack', () => {
       plannedGrams: 0,
       packedGrams: 0,
       baseGrams: 0,
+      value: { total: 0, pricedCount: 0 },
       segments: [],
     });
   });
@@ -99,6 +101,20 @@ describe('summarizePack', () => {
       { category: 'Shelter', grams: 1200 },
       { category: 'Cooking', grams: 450 },
     ]);
+  });
+
+  it('totals the price of every item in the pack, packed or not', () => {
+    const priced = [
+      { ...items[0], price: 0.1 },
+      { ...items[1], price: 0.2 },
+      items[2],
+      { ...gear(4, 'Other', 10), price: 99 }, // not in the pack
+    ];
+
+    expect(summarizePack([row(1, true), row(2), row(3), row(99)], priced).value).toEqual({
+      total: 0.3,
+      pricedCount: 2,
+    });
   });
 
   it('follows a changed gear weight', () => {

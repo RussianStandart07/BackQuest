@@ -29,6 +29,7 @@ const tent: GearInput = {
   weightClass: 'Base Weight',
   notes: null,
   photoPath: null,
+  price: null,
 };
 /** Rejected by the CHECK constraint, to force a failing write. */
 const invalid: GearInput = { ...tent, weightGrams: 0 };

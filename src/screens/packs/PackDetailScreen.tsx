@@ -19,6 +19,7 @@ import { colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import type { RootStackParamList } from '@/types';
+import { formatValueLine } from '@/utils/price';
 import { formatGramsAndKg } from '@/utils/weight';
 
 export function PackDetailScreen({
@@ -59,6 +60,7 @@ export function PackDetailScreen({
   };
 
   const goBack = () => navigation.goBack();
+  const valueLine = formatValueLine('Pack value', summary.value, summary.totalCount);
 
   if (!pack) {
     return (
@@ -110,6 +112,7 @@ export function PackDetailScreen({
               <Text style={styles.body}>Total weight</Text>
               <Text style={styles.figure}>{formatGramsAndKg(summary.plannedGrams)}</Text>
             </View>
+            {valueLine ? <Text style={styles.value}>{valueLine}</Text> : null}
             <View style={styles.figureRow}>
               <Text style={styles.body}>Base weight</Text>
               <Text style={styles.figure}>{formatGramsAndKg(summary.baseGrams)}</Text>
@@ -216,6 +219,11 @@ const styles = StyleSheet.create({
   body: {
     ...typography.body,
     color: colors.text,
+  },
+  value: {
+    ...typography.body,
+    color: colors.text,
+    textAlign: 'right',
   },
   empty: {
     ...typography.body,

@@ -39,6 +39,7 @@ function initialValues(item: GearItem | undefined): GearFormValues {
     // Stored weights are whole grams, so editing starts in grams without any rounding.
     weightText: item ? String(item.weightGrams) : '',
     weightUnit: 'g',
+    priceText: item && item.price !== null ? item.price.toFixed(2) : '',
     weightClass: item?.weightClass ?? 'Base Weight',
     notes: item?.notes ?? '',
     photoPath: item?.photoPath ?? null,
@@ -51,6 +52,7 @@ const ERROR_KEY: Partial<Record<keyof GearFormValues, keyof GearFormErrors>> = {
   brand: 'brand',
   weightText: 'weight',
   weightUnit: 'weight',
+  priceText: 'price',
   notes: 'notes',
 };
 
@@ -224,6 +226,15 @@ export function GearFormScreen({
                   onChange={(unit) => setField('weightUnit', unit)}
                 />
               </View>
+            </View>
+            <View style={styles.divided}>
+              <TextField
+                label="Price (€)"
+                value={values.priceText}
+                onChangeText={(text) => setField('priceText', text)}
+                keyboardType="decimal-pad"
+                error={errors.price}
+              />
             </View>
           </View>
 

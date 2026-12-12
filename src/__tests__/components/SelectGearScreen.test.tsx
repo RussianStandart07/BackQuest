@@ -24,7 +24,7 @@ const gear = (id: number, name: string, category: GearCategory): GearItem => ({
   weightGrams: 100,
   weightClass: 'Base Weight',
   notes: null,
-  photoPath: null,
+  photoPath: null, price: null,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
 });

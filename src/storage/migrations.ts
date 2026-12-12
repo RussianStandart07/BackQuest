@@ -114,6 +114,11 @@ DROP TABLE gear_items;
 ALTER TABLE gear_items_v3 RENAME TO gear_items;
 `;
 
+/** Schema v4 (DESIGN.md section 4.3.3): the gear price. A new column needs no table rebuild. */
+const MIGRATION_4 = `
+ALTER TABLE gear_items ADD COLUMN price REAL CHECK (price IS NULL OR price >= 0);
+`;
+
 interface Migration {
   sql: string;
   /** Set when a table that others reference is dropped, which needs foreign keys off. */
@@ -125,8 +130,9 @@ const MIGRATIONS: Migration[] = [
   { sql: MIGRATION_1 },
   { sql: MIGRATION_2 },
   { sql: MIGRATION_3, rebuildsReferencedTable: true },
+  { sql: MIGRATION_4 },
 ];
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
 /** Applies each missing version in order. A no-op when the database is up to date. */
 export async function migrate(db: Db): Promise<void> {

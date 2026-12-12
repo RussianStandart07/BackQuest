@@ -13,13 +13,14 @@ export interface GearItem {
   weightClass: WeightClass;
   notes: string | null;       // trimmed, ≤ MAX_NOTE_LENGTH; empty → null
   photoPath: string | null;   // RELATIVE to Paths.document, e.g. "gear/1752485531000-a3f9.jpg"
+  price: number | null;       // EUR, 0..MAX_PRICE, at most 2 decimals
   createdAt: string;          // ISO UTC
   updatedAt: string;          // ISO UTC
 }
 
 export type GearInput = Pick<
   GearItem,
-  'name' | 'brand' | 'category' | 'weightGrams' | 'weightClass' | 'notes' | 'photoPath'
+  'name' | 'brand' | 'category' | 'weightGrams' | 'weightClass' | 'notes' | 'photoPath' | 'price'
 >;
 
 export interface GearFormValues {          // raw form state (weight is text)
@@ -28,11 +29,12 @@ export interface GearFormValues {          // raw form state (weight is text)
   category: GearCategory;
   weightText: string;
   weightUnit: WeightUnit;
+  priceText: string;                       // empty = no price
   weightClass: WeightClass;
   notes: string;
   photoPath: string | null;                // currently stored photo (a newly picked URI is separate state)
 }
-export type GearFormErrors = Partial<Record<'name' | 'brand' | 'weight' | 'notes', string>>;
+export type GearFormErrors = Partial<Record<'name' | 'brand' | 'weight' | 'notes' | 'price', string>>;
 export type GearValidationResult =
   | { ok: true; value: GearInput }
   | { ok: false; errors: GearFormErrors };

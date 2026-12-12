@@ -12,6 +12,7 @@ interface GearRow {
   weight_class: WeightClass;
   notes: string | null;
   photo_path: string | null;
+  price: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -26,6 +27,7 @@ function toModel(row: GearRow): GearItem {
     weightClass: row.weight_class,
     notes: row.notes,
     photoPath: row.photo_path,
+    price: row.price,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -50,8 +52,9 @@ export async function createGear(input: GearInput): Promise<GearItem> {
   const now = nowIso();
   const { lastInsertRowId } = await getDb().runAsync(
     `INSERT INTO gear_items
-       (name, brand, category, weight_grams, weight_class, notes, photo_path, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (name, brand, category, weight_grams, weight_class, notes, photo_path, price, created_at,
+        updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     input.name,
     input.brand,
     input.category,
@@ -59,6 +62,7 @@ export async function createGear(input: GearInput): Promise<GearItem> {
     input.weightClass,
     input.notes,
     input.photoPath,
+    input.price,
     now,
     now,
   );
@@ -74,7 +78,7 @@ export async function updateGear(id: number, input: GearInput): Promise<GearItem
   await getDb().runAsync(
     `UPDATE gear_items
         SET name = ?, brand = ?, category = ?, weight_grams = ?, weight_class = ?, notes = ?,
-            photo_path = ?, updated_at = ?
+            photo_path = ?, price = ?, updated_at = ?
       WHERE id = ?`,
     input.name,
     input.brand,
@@ -83,6 +87,7 @@ export async function updateGear(id: number, input: GearInput): Promise<GearItem
     input.weightClass,
     input.notes,
     input.photoPath,
+    input.price,
     now,
     id,
   );

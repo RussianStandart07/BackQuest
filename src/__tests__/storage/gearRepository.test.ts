@@ -16,6 +16,7 @@ const tent: GearInput = {
   weightClass: 'Base Weight',
   notes: 'Two person',
   photoPath: 'gear/1-abcd.jpg',
+  price: 149.9,
 };
 
 beforeEach(async () => {
@@ -49,6 +50,7 @@ describe('gearRepository', () => {
       brand: null,
       notes: null,
       photoPath: null,
+      price: null,
     });
     expect(await listGear()).toEqual([bare, created]);
   });
@@ -72,6 +74,7 @@ describe('gearRepository', () => {
       weightClass: 'Worn',
       notes: null,
       photoPath: null,
+      price: 0,
     };
     const updated = await updateGear(created.id, changes);
 
@@ -82,6 +85,16 @@ describe('gearRepository', () => {
       updatedAt: '2026-02-02T12:00:00.000Z',
     });
     expect(await listGear()).toEqual([updated]);
+  });
+
+  it('changes and clears the price', async () => {
+    const { id } = await createGear(tent);
+
+    await updateGear(id, { ...tent, price: 1249.99 });
+    expect((await listGear())[0].price).toBe(1249.99);
+
+    await updateGear(id, { ...tent, price: null });
+    expect((await listGear())[0].price).toBeNull();
   });
 
   it('rejects an update of a missing item', async () => {
@@ -98,6 +111,7 @@ describe('gearRepository', () => {
   it('surfaces database errors for invalid data', async () => {
     await expect(createGear({ ...tent, weightGrams: 0 })).rejects.toThrow(/CHECK/);
     await expect(createGear({ ...tent, name: '  ' })).rejects.toThrow(/CHECK/);
+    await expect(createGear({ ...tent, price: -1 })).rejects.toThrow(/CHECK/);
     expect(await listGear()).toEqual([]);
   });
 });

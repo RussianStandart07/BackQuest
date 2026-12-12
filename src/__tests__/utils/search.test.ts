@@ -10,6 +10,7 @@ const gear = (changes: Partial<GearItem>): GearItem => ({
   weightClass: 'Base Weight',
   notes: null,
   photoPath: null,
+  price: null,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
   ...changes,

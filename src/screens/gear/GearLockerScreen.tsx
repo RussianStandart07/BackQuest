@@ -5,6 +5,7 @@ import {
   FlatList,
   ScrollView,
   StyleSheet,
+  Text,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -23,7 +24,9 @@ import { GEAR_CATEGORIES, WEIGHT_CLASSES } from '@/constants/gear';
 import { useGearStore, useWeightSummary } from '@/store/gearStore';
 import { categoryColors, colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
+import { typography } from '@/theme/typography';
 import type { GearItem, RootStackParamList } from '@/types';
+import { formatValueLine, sumPrices } from '@/utils/price';
 import { filterGear, type GearFilters } from '@/utils/search';
 
 const SUMMARY_HEIGHT = 390; // fits all seven category bars without scrolling
@@ -42,11 +45,12 @@ const WEIGHT_CLASS_CHIPS: FilterChip<GearFilters['weightClass']>[] = [
   })),
 ];
 
-/** The two summary cards, side by side, one page at a time. */
+/** The value line and, below it, the two summary cards side by side, one page at a time. */
 function SummaryPager({ items }: { items: GearItem[] }) {
   const summary = useWeightSummary();
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
+  const valueLine = formatValueLine('Gear value', sumPrices(items), items.length);
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (width > 0) setPage(Math.round(event.nativeEvent.contentOffset.x / width));
@@ -54,6 +58,7 @@ function SummaryPager({ items }: { items: GearItem[] }) {
 
   return (
     <View style={styles.pager} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+      {valueLine ? <Text style={styles.value}>{valueLine}</Text> : null}
       <ScrollView
         horizontal
         pagingEnabled
@@ -147,6 +152,11 @@ const styles = StyleSheet.create({
   },
   pager: {
     gap: spacing.sm,
+  },
+  value: {
+    ...typography.body,
+    color: colors.text,
+    textAlign: 'center',
   },
   page: {
     height: SUMMARY_HEIGHT,

@@ -28,6 +28,11 @@ export interface CategorySegment {
   grams: number;
 }
 
+export interface PriceTotal {
+  total: number;              // EUR
+  pricedCount: number;        // how many of the items have a price
+}
+
 export interface PackSummary {
   rows: PackLoadoutRow[];     // orphan rows (no matching gear) excluded
   totalCount: number;
@@ -35,5 +40,6 @@ export interface PackSummary {
   plannedGrams: number;       // Σ gear.weightGrams over rows
   packedGrams: number;        // Σ gear.weightGrams over rows where isPacked
   baseGrams: number;          // Σ over rows with weightClass 'Base Weight'
+  value: PriceTotal;          // Σ price over rows
   segments: CategorySegment[];// one per category with weight, heaviest first; no zero entries
 }

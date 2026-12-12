@@ -14,6 +14,7 @@ const item: GearItem = {
   weightClass: 'Base Weight',
   notes: null,
   photoPath: null,
+  price: null,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
 };
@@ -27,6 +28,21 @@ describe('GearListItem', () => {
       backgroundColor: categoryColors.Shelter,
     });
     expect(screen.getByRole('button')).toHaveStyle({ borderLeftColor: categoryColors.Shelter });
+  });
+
+  it.each([
+    [1249.9, '€1,249.90'],
+    [0, '€0.00'],
+  ])('shows the price %p', async (price, text) => {
+    await render(<GearListItem item={{ ...item, price }} onPress={jest.fn()} />);
+
+    expect(screen.getByText(text)).toBeOnTheScreen();
+  });
+
+  it('shows no price when none is set', async () => {
+    await render(<GearListItem item={item} onPress={jest.fn()} />);
+
+    expect(screen.queryByText(/€/)).toBeNull();
   });
 
   it.each([...GEAR_CATEGORIES])('uses the color of the %s category', async (category) => {

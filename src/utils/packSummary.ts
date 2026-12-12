@@ -9,6 +9,8 @@ import type {
   PackSummary,
 } from '@/types';
 
+import { sumPrices } from './price';
+
 /** Heaviest categories first; ties keep the order of GEAR_CATEGORIES. */
 function toSegments(rows: PackLoadoutRow[]): CategorySegment[] {
   return GEAR_CATEGORIES.map((category) => ({
@@ -44,6 +46,7 @@ export function summarizePack(rows: PackItem[], gearItems: GearItem[]): PackSumm
     plannedGrams: sum(joined),
     packedGrams: sum(packed),
     baseGrams: sum(joined.filter((row) => row.gear.weightClass === 'Base Weight')),
+    value: sumPrices(joined.map((row) => row.gear)),
     segments: toSegments(joined),
   };
 }

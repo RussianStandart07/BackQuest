@@ -6,6 +6,7 @@ import { colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import type { PackLoadoutRow } from '@/types';
+import { formatPrice } from '@/utils/price';
 import { formatItemWeight } from '@/utils/weight';
 
 interface ChecklistRowProps {
@@ -36,7 +37,10 @@ export const ChecklistRow = memo(function ChecklistRow({ row, onToggle }: Checkl
           {gear.brand ? `${gear.brand} · ${gear.category}` : gear.category}
         </Text>
       </View>
-      <Text style={styles.weight}>{formatItemWeight(gear.weightGrams)}</Text>
+      <View style={styles.figures}>
+        <Text style={styles.weight}>{formatItemWeight(gear.weightGrams)}</Text>
+        {gear.price !== null ? <Text style={styles.detail}>{formatPrice(gear.price)}</Text> : null}
+      </View>
     </Pressable>
   );
 });
@@ -66,6 +70,10 @@ const styles = StyleSheet.create({
   detail: {
     fontSize: 14,
     color: colors.textMuted,
+  },
+  figures: {
+    alignItems: 'flex-end',
+    gap: spacing.xs,
   },
   weight: {
     ...typography.body,

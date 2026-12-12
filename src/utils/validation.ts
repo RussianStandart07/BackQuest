@@ -13,6 +13,7 @@ import type {
 } from '@/types';
 
 import { parseLocalDateTime, toLocalDateTimeParts } from './date';
+import { parsePriceInput } from './price';
 
 /**
  * Parses a weight into integer grams. Unit "g" accepts whole numbers only; unit "kg" accepts
@@ -50,6 +51,11 @@ export function validateGearInput(values: GearFormValues): GearValidationResult 
     errors.notes = `Notes must be at most ${MAX_NOTE_LENGTH} characters.`;
   }
 
+  const price = parsePriceInput(values.priceText);
+  if (price === undefined) {
+    errors.price = 'Enter a price such as 149.90.';
+  }
+
   const weightGrams = parseWeightInput(values.weightText, values.weightUnit);
   if (weightGrams === null || weightGrams < 1 || weightGrams > MAX_WEIGHT_GRAMS) {
     errors.weight =
@@ -59,7 +65,7 @@ export function validateGearInput(values: GearFormValues): GearValidationResult 
     return { ok: false, errors };
   }
 
-  if (Object.keys(errors).length > 0) {
+  if (price === undefined || Object.keys(errors).length > 0) {
     return { ok: false, errors };
   }
 
@@ -73,6 +79,7 @@ export function validateGearInput(values: GearFormValues): GearValidationResult 
       weightClass: values.weightClass,
       notes: notes || null,
       photoPath: values.photoPath,
+      price,
     },
   };
 }

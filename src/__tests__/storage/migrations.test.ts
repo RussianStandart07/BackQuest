@@ -94,11 +94,18 @@ async function createVersion2Db(): Promise<Db> {
   return old;
 }
 
+/** A database as Step 8 left it: version 3, without the gear price. */
+async function createVersion3Db(): Promise<Db> {
+  const old = createTestDb();
+  await migrateFailingAt(old, 'ADD COLUMN price');
+  return old;
+}
+
 const foreignKeys = () => db.getFirstAsync('PRAGMA foreign_keys');
 
 describe('migrate', () => {
-  it('brings a fresh database to version 3 with all five tables', async () => {
-    expect(await userVersion()).toBe(3);
+  it('brings a fresh database to version 4 with all five tables', async () => {
+    expect(await userVersion()).toBe(4);
     const rows = await db.getAllAsync<{ name: string }>(
       `SELECT name FROM sqlite_master
        WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name`,
@@ -109,7 +116,7 @@ describe('migrate', () => {
   it('is a no-op when run again and seeds no packs', async () => {
     const gearId = await insertGear();
     await expect(migrate(db)).resolves.toBeUndefined();
-    expect(await userVersion()).toBe(3);
+    expect(await userVersion()).toBe(4);
     expect(await count('gear_items')).toBe(1);
     expect(gearId).toBe(1);
     expect(await count('packs')).toBe(0);
@@ -123,7 +130,7 @@ describe('migrate', () => {
     db = fresh;
 
     expect(getDb()).toBe(fresh);
-    expect(await userVersion()).toBe(3);
+    expect(await userVersion()).toBe(4);
     expect(await foreignKeys()).toEqual({ foreign_keys: 1 });
   });
 });
@@ -178,7 +185,7 @@ describe('migration from version 1 to 2', () => {
   it('preserves every value of the existing entries', async () => {
     await migrate(db);
 
-    expect(await userVersion()).toBe(3);
+    expect(await userVersion()).toBe(4);
     expect(await allRows()).toEqual(
       OLD_ROWS.map(({ quest_title, ...row }) => ({
         ...row,
@@ -195,7 +202,7 @@ describe('migration from version 1 to 2', () => {
     await migrate(db);
     await migrate(db);
 
-    expect(await userVersion()).toBe(3);
+    expect(await userVersion()).toBe(4);
     expect(await count('journal_entries')).toBe(2);
     expect(
       await db.getFirstAsync(
@@ -251,8 +258,12 @@ describe('migration from version 2 to 3', () => {
 
     await migrate(db);
 
-    expect(await userVersion()).toBe(3);
-    expect(await snapshot()).toEqual(before);
+    expect(await userVersion()).toBe(4);
+    // Version 4 adds the price column, empty for existing gear.
+    expect(await snapshot()).toEqual({
+      ...before,
+      gear: before.gear.map((row) => ({ ...(row as object), price: null })),
+    });
     expect(await packedRows()).toEqual([
       { pack_id: 1, gear_item_id: tentId, is_packed: 1 },
       { pack_id: 1, gear_item_id: stoveId, is_packed: 0 },
@@ -316,7 +327,63 @@ describe('migration from version 2 to 3', () => {
   });
 });
 
+describe('migration from version 3 to 4', () => {
+  const tables = ['gear_items', 'packs', 'pack_items', 'active_quest', 'journal_entries'];
+  const snapshot = () =>
+    Promise.all(tables.map((table) => db.getAllAsync(`SELECT * FROM ${table} ORDER BY id`)));
+
+  beforeEach(async () => {
+    db = await createVersion3Db();
+    const tentId = await insertGear(1200, 'Shelter');
+    const bagId = await insertGear(1500, 'Backpack');
+    const packId = await insertPack();
+    await insertPackItem(packId, tentId);
+    await insertPackItem(packId, bagId);
+    await db.runAsync('UPDATE pack_items SET is_packed = 1 WHERE gear_item_id = ?', tentId);
+    await db.runAsync(
+      'INSERT INTO active_quest (id, sidequest_id, accepted_at) VALUES (1, ?, ?)',
+      'q-001', NOW,
+    );
+    await insertJournal(48.1, 17.1, 'Trip', packId);
+  });
+
+  it('keeps every row unchanged and leaves the price empty', async () => {
+    expect(await userVersion()).toBe(3);
+    const [gear, ...others] = await snapshot();
+
+    await migrate(db);
+
+    expect(await userVersion()).toBe(4);
+    expect(await snapshot()).toEqual([
+      gear.map((row) => ({ ...(row as object), price: null })),
+      ...others,
+    ]);
+    expect(others.map((rows) => rows.length)).toEqual([1, 2, 1, 1]);
+    expect(await foreignKeys()).toEqual({ foreign_keys: 1 });
+  });
+
+  it('leaves version 3 intact when it fails', async () => {
+    const before = await snapshot();
+
+    await migrateFailingAt(db, 'ADD COLUMN price');
+
+    expect(await userVersion()).toBe(3);
+    expect(await snapshot()).toEqual(before);
+  });
+});
+
 describe('CHECK constraints', () => {
+  it('reject a negative price and accept none, zero and decimals', async () => {
+    const id = await insertGear();
+    const setPrice = (price: number | null) =>
+      db.runAsync('UPDATE gear_items SET price = ? WHERE id = ?', price, id);
+
+    await expect(setPrice(-0.01)).rejects.toThrow(/CHECK/);
+    for (const price of [null, 0, 149.9]) {
+      await expect(setPrice(price)).resolves.toBeDefined();
+    }
+  });
+
   it.each([0, -1])('reject the gear weight %p', async (weight) => {
     await expect(insertGear(weight)).rejects.toThrow(/CHECK/);
   });
