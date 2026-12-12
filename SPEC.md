@@ -23,6 +23,9 @@ Backpackers and solo hikers lack a simple, offline-first mobile tool to accurate
 * **US 1.3 – Edit & Delete Gear Item:** As a hiker, I want to edit details or delete an existing gear item, so that my inventory stays accurate when I replace gear.
   * *Acceptance Criteria:* Updating or deleting an item updates the Gear Locker and the totals of every pack that contains it immediately.
 
+* **US 1.4 – Search & Filter Gear:** As a hiker, I want to search my Gear Locker and filter it by category and weight type, so that I can find an item quickly.
+  * *Acceptance Criteria:* A search field filters in real time by name, brand or notes; filter pills offer All plus the 6 categories, and All / Base / Consumable / Worn; search and both filters apply together. Each category has its own color, shown on gear cards, category summary bars and filter pills, always together with the category name.
+
 ---
 
 ### Epic 2: Packing Checklist (My Packs)
@@ -34,6 +37,9 @@ Backpackers and solo hikers lack a simple, offline-first mobile tool to accurate
   * *Acceptance Criteria:* User can toggle which gear items belong to each pack; one item can be in several packs.
 * **US 2.3 – Interactive Packing Check-off:** As a hiker, I want to check off items as I physically put them into my backpack and see a live counter of "Packed Weight vs. Planned Weight", so that I don't forget anything before leaving.
   * *Acceptance Criteria:* Toggling a checkbox updates packed item count and packed weight in real time; each pack keeps its own packed state offline.
+
+* **US 2.4 – Search Packs:** As a hiker, I want to search my packs, so that I can find the right one when I have many.
+  * *Acceptance Criteria:* A search field filters packs in real time by name or description.
 
 ---
 
@@ -47,6 +53,11 @@ Backpackers and solo hikers lack a simple, offline-first mobile tool to accurate
 * **US 3.3 – View Photo Journal:** As a hiker, I want to browse a chronological journal of my completed sidequests with their photos, timestamps, and optional notes, so that I can revisit my trail memories offline.
   * *Acceptance Criteria:* Journal displays saved cards with thumbnail image, quest title, date, and optional coordinates; entries persist across app restarts.
 
+* **US 3.4 – Add, Edit & Delete Journal Entries:** As a hiker, I want to correct or remove a journal entry, and add one that is not tied to a sidequest, so that my journal stays accurate and complete.
+  * *Acceptance Criteria:* The journal form is pre-filled with the entry's title, linked sidequest, date and time, notes, linked pack and photo; each can be changed, and the photo replaced or removed; changes persist. A new standalone entry needs only a title and a date. Deleting asks for confirmation and removes the entry and its photo file. Deleting a pack keeps its journal entries.
+* **US 3.5 – Search & Filter the Journal:** As a hiker, I want to search and filter my journal, so that I can find a particular memory.
+  * *Acceptance Criteria:* A search field filters by title, mountain range or region, or note text; pills offer All, With Photo, Sidequests and Standalone, with optional mountain range and pack filters; all apply together and the list stays newest first.
+
 ---
 
 #### Sidequest Catalog: Slovak Carpathians
@@ -59,7 +70,7 @@ The catalog emphasizes lower and mid-elevation ranges suited to multi-day backpa
 ---
 
 ### Navigation & Visual Style
-A floating bottom navigation bar offers **My Packs**, **Gear Locker**, a center **+** quick-add button (new pack or new gear item), **Sidequests** and **Journal**. The app uses a light theme with teal/sage pill headers and rounded cards.
+A floating bottom navigation bar offers **My Packs**, **Gear Locker**, a center **+** quick-add button (new pack, gear item or journal entry), **Sidequests** and **Journal**. The app uses a light theme with teal/sage pill headers and rounded cards.
 
 ---
 

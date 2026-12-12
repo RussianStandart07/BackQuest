@@ -12,7 +12,7 @@
 |---|---|
 | Spec path | `./SPEC.md` |
 | Design path | `./DESIGN.md` |
-| Invocation | `/implement DESIGN.md <step>` where `<step>` ∈ `1…6` |
+| Invocation | `/implement DESIGN.md <step>` where `<step>` ∈ `1…7` |
 | Step granularity | One numbered step in §7 = exactly one `/implement` run = one reviewable `git diff` |
 | Project root | The repository root *is* the Expo project root (`./package.json`, `./App.tsx`, `./src/…`). There is **no** `docs/` folder. |
 | Immutable files | `SPEC.md`, `DESIGN.md` (no step may touch them) |
@@ -33,12 +33,13 @@ Build an **offline-first Android MVP** of BackQuest (React Native + Expo SDK, Ty
 | Epic 1 – Gear Locker | US 1.1, 1.2, 1.3 | Gear CRUD (with optional brand, notes, photo), weight totals by classification and category |
 | Epic 2 – My Packs | US 2.1, 2.2, 2.3 | Multiple packs: create, view, edit, switch, delete; select gear per pack; check off with live Packed vs Planned weight |
 | Epic 3 – Sidequests & Journal | US 3.1, 3.2, 3.3 | Random quest generator with reroll, photo completion with date/time and optional GPS, chronological photo journal |
+| Usability (Step 7) | US 1.4, 2.4, 3.4, 3.5 | Search and filters on all three lists, category colors, add/edit/delete journal entries |
 
 ### 1.3 Constraints carried from SPEC §4
 Android only (Expo Go / emulator) · TypeScript strict · English UI and code · metric units (g / kg) · **100% of core features work with no network**.
 
 ### 1.4 Out of scope (SPEC §5)
-Accounts and cloud sync · maps and navigation · social sharing (including the reference app's "Find Gear" / "Find Packs") · gear cost tracking. Also not built in v1: editing or deleting journal entries, a quest-history screen, search, nested containers ("can hold other items"), a "gear type" field, and item quantities (a gear item is in a pack at most once).
+Accounts and cloud sync · maps and navigation · social sharing (including the reference app's "Find Gear" / "Find Packs") · gear cost tracking. Also not built in v1: a quest-history screen, nested containers ("can hold other items"), a "gear type" field, and item quantities (a gear item is in a pack at most once).
 
 ### 1.5 Resolved decisions inherited from SPEC §6
 1. Quests come from a bundled JSON pool of ≥ 20 entries: the 35 Carpathian backpacking sidequests in §4.6.
@@ -66,7 +67,7 @@ Accounts and cloud sync · maps and navigation · social sharing (including the 
 All Expo-managed packages are installed with `npx expo install <pkg>` so versions match the SDK. Dev packages use `npx expo install <pkg> -- --save-dev`.
 
 ### 2.2 Dependencies
-All runtime and dev dependencies used by Steps 1–6 are **already installed** (commit `99a662a`): `expo-sqlite`, `expo-splash-screen`, `expo-file-system`, `expo-image-picker`, `expo-location`, `expo-font`, `@expo/vector-icons`, `@react-navigation/{native,bottom-tabs,native-stack}`, `react-native-screens`, `react-native-safe-area-context`, `zustand`, `jest`, `jest-expo`, `better-sqlite3` and their types. **No step from 2 onward adds a package**, so `package.json` and `package-lock.json` are in no later step's Allowed files.
+All runtime and dev dependencies used by Steps 1–6 are **already installed** (commit `99a662a`): `expo-sqlite`, `expo-splash-screen`, `expo-file-system`, `expo-image-picker`, `expo-location`, `expo-font`, `@expo/vector-icons`, `@react-navigation/{native,bottom-tabs,native-stack}`, `react-native-screens`, `react-native-safe-area-context`, `zustand`, `jest`, `jest-expo`, `better-sqlite3` and their types. **Steps 2 to 6 add no package.** Step 7 adds two dev dependencies for component tests, `@testing-library/react-native` and its peer `test-renderer`.
 
 `ts-jest` is installed but unused; tests run with the `jest-expo` preset. `@expo/vector-icons` is slated for deprecation by Expo but is supported in the pinned SDK and is used for all icons in v1.
 
@@ -166,7 +167,7 @@ Legend: the number in brackets is the step that **creates** the file. `(+n)` mea
         └── services/                   # locationService [6], completeQuestService [6]
 ```
 
-**Dependency rule.** `screens → components, store, services, utils` · `store → storage, utils` · `services → storage, expo-*` · `storage → types` · `utils → types`. Screens never import from `storage/`.
+**Dependency rule.** `screens → components, store, services, utils` · `store → storage, utils` · `services → storage, expo-*` · `storage → types` · `utils → types`. `screens`, `components`, `store` and `services` may also read the static catalog in `data/`. Screens never import from `storage/`.
 
 ---
 
@@ -333,13 +334,15 @@ export interface ActiveQuest {
 ```
 
 ```ts
-// src/types/journal.ts
+// src/types/journal.ts   (shape after Step 7; Step 6 shipped questTitle, a required sidequestId and photo)
 export interface JournalEntry {
   id: number;
-  sidequestId: string;
-  questTitle: string;         // snapshot at completion
-  questDescription: string;   // snapshot at completion
-  photoPath: string;          // RELATIVE to Paths.document, e.g. "journal/1752485531000-a3f9.jpg"
+  sidequestId: string | null; // null = standalone entry
+  title: string;              // trimmed, 1..MAX_NAME_LENGTH; starts as the quest title
+  questDescription: string | null;  // snapshot of the linked quest
+  mountainRange: string | null;     // standalone entries only; linked entries use the quest's range
+  packId: number | null;      // FK → packs.id ON DELETE SET NULL
+  photoPath: string | null;   // RELATIVE to Paths.document, e.g. "journal/1752485531000-a3f9.jpg"
   completedAt: string;        // ISO UTC
   latitude: number | null;
   longitude: number | null;   // null together with latitude
@@ -359,6 +362,7 @@ export type RootStackParamList = {
   SelectGear: { packId: number };
   CompleteQuest: { sidequestId: string };
   JournalDetail: { entryId: number };
+  JournalForm: { mode: 'create' } | { mode: 'edit'; entryId: number };   // added in Step 7
 };
 export type TabParamList = {
   MyPacks: undefined; GearLocker: undefined; Sidequests: undefined; Journal: undefined;
@@ -380,7 +384,7 @@ export interface Db {
 
 ### 4.3 SQLite schema – migration v1 (all tables, created in Step 2)
 
-Database file: `backquest.db`. Versioning uses `PRAGMA user_version` (0 → 1). Later steps add **no** migrations, which keeps their diffs free of schema churn.
+Database file: `backquest.db`. Versioning uses `PRAGMA user_version` (0 → 1). Steps 3 to 6 add no migrations. Step 7 adds migration 2 (§4.3.1).
 
 ```sql
 -- per-connection (executed in database.ts right after openDatabaseAsync)
@@ -442,6 +446,36 @@ CREATE INDEX idx_journal_completed_at ON journal_entries(completed_at DESC);
 ```
 
 There is **no seed data**: a fresh install has no packs and shows an empty state.
+
+#### 4.3.1 Migration 2 (Step 7): flexible journal entries
+`user_version` 1 → 2, in one transaction. SQLite cannot drop `NOT NULL`, so the table is rebuilt. **Existing entries must survive unchanged**: phones may already hold data.
+
+```sql
+CREATE TABLE journal_entries_v2 (
+  id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+  sidequest_id       TEXT,
+  title              TEXT    NOT NULL CHECK (length(trim(title)) > 0),
+  quest_description  TEXT,
+  mountain_range     TEXT,
+  pack_id            INTEGER REFERENCES packs(id) ON DELETE SET NULL,
+  photo_path         TEXT,
+  completed_at       TEXT    NOT NULL,
+  latitude           REAL,
+  longitude          REAL,
+  note               TEXT,
+  CHECK ((latitude IS NULL) = (longitude IS NULL))
+);
+INSERT INTO journal_entries_v2
+  (id, sidequest_id, title, quest_description, photo_path, completed_at, latitude, longitude, note)
+  SELECT id, sidequest_id, quest_title, quest_description, photo_path, completed_at,
+         latitude, longitude, note
+  FROM journal_entries;
+DROP TABLE journal_entries;
+ALTER TABLE journal_entries_v2 RENAME TO journal_entries;
+CREATE INDEX idx_journal_completed_at ON journal_entries(completed_at DESC);
+```
+
+`migrate` applies each missing version in order, so a fresh install runs 1 then 2.
 
 ### 4.4 Schema rationale
 - `pack_items` stores **no weight**. Weights are joined from `gear_items` at read time, so edits propagate to every pack automatically (US 1.3).
@@ -526,13 +560,14 @@ RootNavigator (native stack)
 | GearForm | Photo, Basic Info, Extra Info, Notes, Save; inline validation; delete (edit mode) behind a confirm | `gearStore` | `gearStore.add/update/remove` |
 | Sidequests | Generate, Reroll, Accept, active quest card with Complete and Abandon; the card shows the §4.6 details | `questStore` | `questStore.*` |
 | CompleteQuest | Camera/gallery source, photo preview, optional note, GPS status line, Save | `questStore` | `completeQuestService.completeQuest` |
-| Journal | Newest-first cards (thumbnail, title, date, optional coordinates) | `journalStore` | – |
+| Journal | Newest-first cards (thumbnail, title, date, optional coordinates) with an Edit action; search and filters (Step 7) | `journalStore`, `packStore` | – |
+| JournalForm (Step 7) | Create or edit: photo, title, linked sidequest, date and time, mountain range, pack, notes; delete (edit mode) behind a confirm | `journalStore`, `packStore` | `journalStore.create/update/remove` |
 | JournalDetail | Full photo, description, timestamp, coordinates, note | `journalStore` | – |
 
 **Switching packs** means opening another card from My Packs. There is no "active pack" state.
 
 ### 5.1 Visual design (reference screenshots in `references/`)
-The screenshots (`packs-list.jpg`, `gear-inventory.jpg`, `add-gear-form.jpg`) are git-ignored local files that come from another app. Use them for **layout and style only**: do not copy its logo, name or content, and ignore its "Find Gear", "Find Packs", search, compare and cost elements. Where a screenshot and this document disagree, this document wins.
+The screenshots (`packs-list.jpg`, `gear-inventory.jpg`, `add-gear-form.jpg`) are git-ignored local files that come from another app. Use them for **layout and style only**: do not copy its logo, name or content, and ignore its "Find Gear", "Find Packs", compare and cost elements. Search (Step 7) uses the visible search field described in Step 7, not the header icon. Where a screenshot and this document disagree, this document wins.
 
 Light theme only. `theme/colors.ts` defines:
 
@@ -547,7 +582,8 @@ Light theme only. `theme/colors.ts` defines:
 | `cardBorder` | `#DDE7E9` | pack cards |
 | `itemCard` | `#E0FBFD` | gear item cards |
 | `panel` / `field` | `#E4EAEC` / `#F7FBFC` | summary card / form sections |
-| `segments` | `#1F5F68`, `#2A8693`, `#3FB3C0`, `#90D3DD`, `#CBD3D5` | category bar, last = rest |
+| `segments` | `#1F5F68`, `#2A8693`, `#3FB3C0`, `#90D3DD`, `#CBD3D5` | pack category bar, last = rest |
+| `categoryColors` (Step 7) | Shelter `#8FBF9F` · Sleep System `#A9B4E0` · Cooking `#E8B58F` · Clothing `#D9A5B8` · Electronics `#E3D08A` · Other `#B8C2C4` | gear cards, summary bars, filter pills; dark `text` on top |
 
 Shared elements:
 - **Pill header** (`PillHeader`): rounded pill at top left with a tent icon (`MaterialCommunityIcons` `tent`) and the screen title, or a back arrow on pushed screens; an optional second pill at top right holds actions. No action means no right pill.
@@ -791,6 +827,40 @@ No package or `app.json` change is needed (§2.2).
 
 ---
 
+### Step 7 – Usability: journal editing, search & filters, category colors (US 1.4, 2.4, 3.4, 3.5)
+**Goal:** Search and filter Gear Locker, My Packs and Journal, give each gear category a color, and let the hiker add, edit and delete journal entries.
+
+> **Intentional changes to earlier steps.** The journal schema, `JournalEntry` (`questTitle` becomes `title`; `sidequestId`, `questDescription`, `photoPath` become nullable), and the code and tests that use them all change in this step. That is required, not scope creep.
+
+**Actions**
+1. `npx expo install @testing-library/react-native test-renderer -- --save-dev`. Check the library's current docs before writing tests (its `render` and event APIs are async in v14).
+2. `types/journal.ts` and `types/navigation.ts` per §4.2. Migration 2 per §4.3.1; `SCHEMA_VERSION = 2`.
+3. `storage/journalRepository.ts`: add `createEntry(input)`, `updateEntry(id, input)`, `deleteEntry(id)`; update the existing functions to the new columns. `completeQuestService` writes `title`, `packId: null`, `mountainRange: null`.
+4. `store/journalStore.ts`: add `create(input, newPhotoUri?)`, `update(id, input, newPhotoUri?)`, `remove(id)` and `unlinkPack(packId)`. Photo ordering and rollback are the same as for gear in §6.6 (folder `journal`). Write-through; entries stay newest first after a date change. `packStore.remove` calls `unlinkPack` after the delete succeeds; `journalStore` never imports `packStore`.
+5. Pure helpers: `utils/search.ts` (`normalizeText`, ignoring case and diacritics, so "krivan" finds "Kriváň"; `matchesQuery`, where every word of the query must appear; `filterGear`; `filterPacks`), `utils/journalFilter.ts` (`filterJournal`, taking the range/region lookup as an argument), `utils/date.ts` (`toLocalDateTimeParts`, `parseLocalDateTime`), `utils/validation.ts` (`validateJournalInput`).
+6. `theme/colors.ts`: `categoryColors: Record<GearCategory, string>` per §5.1.
+7. `components/common/{SearchBar,FilterChips}.tsx`. `SearchBar` has a clear button. `FilterChips` is a horizontally scrolling single-select row with an optional color dot per chip.
+8. **Gear Locker:** search field and two chip rows (category; All/Base/Consumable/Worn) fixed above the list. Cards get a left accent border and a category pill with the name; summary bars and the breakdown use the category colors. The summary always counts all gear, not the filtered list.
+9. **My Packs:** search field above the cards.
+10. **Journal:** search field; chips All / With Photo / Sidequests / Standalone; optional "Range" and "Pack" pickers offering only values present in the journal. Tapping a card opens `JournalDetail`; the card and the detail both have an Edit action opening `JournalForm`; the detail also has Delete behind a confirm. Cards and detail handle a missing photo.
+11. **`JournalForm`** (pre-filled in edit mode): photo (add, change, remove; reuse `PhotoPickerHeader`, with its accessibility label as a prop), Title*, Linked sidequest (picker, or none), Date (`YYYY-MM-DD`) and Time (`HH:mm`) in local time, not in the future, Mountain range (picker, only when no sidequest is linked), Pack (picker, or none), Notes, Save. No date-picker library is added. Linking a quest copies its description and clears `mountainRange`; it fills the title only if empty. GPS coordinates are kept as they are and are not editable; standalone entries have none. Creating or editing an entry never changes the active quest.
+12. "New journal entry" in `QuickAddMenu` and in the Journal empty state. Filtered-to-nothing lists show "No matches" with a button that clears search and filters. Search and filter values are screen state and are not saved.
+
+**Allowed files**
+`package.json`, `package-lock.json`, `src/types/{journal,navigation,index}.ts`, `src/utils/{search,journalFilter,validation,date}.ts`, `src/data/sidequests.ts`, `src/theme/{colors,spacing,typography}.ts`, `src/storage/{migrations,journalRepository}.ts`, `src/store/{journalStore,packStore,bootstrap}.ts`, `src/services/completeQuestService.ts`, `src/navigation/{RootNavigator,QuickAddMenu}.tsx`, `src/screens/gear/GearLockerScreen.tsx`, `src/screens/packs/PacksListScreen.tsx`, `src/screens/journal/**`, `src/screens/quests/CompleteQuestScreen.tsx`, `src/components/{common,gear,journal}/**`, `src/components/packs/PackCard.tsx`, `src/__tests__/**` (new tests, and fixture or mock updates in existing ones; existing assertions change only where this step changes behavior).
+
+**Tests added**
+- `migrations.test.ts`: a version-1 database with journal rows migrates to 2 with every value preserved; a fresh database reaches 2; running again is a no-op; a blank title is rejected; deleting a pack sets `pack_id` to `NULL`.
+- `journalRepository.test.ts`: create a standalone entry without photo or quest; update every editable field; delete.
+- `journalStore.test.ts`: create, update, remove; a replaced or removed photo file is deleted; a failed write deletes the newly imported photo and leaves state unchanged; order after a date change; `unlinkPack`.
+- `utils/search.test.ts`, `utils/journalFilter.test.ts`: diacritics, several words, every filter alone and combined with search, empty result.
+- `utils/date.test.ts`, `utils/validation.test.ts`: round trip of date parts; invalid and future dates, blank title, long note.
+- Component tests (`src/__tests__/components/*.test.tsx`): `SearchBar` typing and clearing; `FilterChips` selection; a gear card shows its category name and color; `JournalCard` without a photo; `GearLockerScreen` filters by search plus category; `JournalFormScreen` in edit mode is pre-filled.
+
+**Done when:** gating commands pass. Manual: upgrade an install that already has journal entries and confirm they are all still there; search and filter each list, including a Slovak name typed without diacritics; edit, re-photo and delete an entry; delete a linked pack and confirm the entry remains.
+
+---
+
 ## 8. Test Strategy & Authoritative Local Commands
 
 ### 8.1 Authoritative commands
@@ -811,7 +881,7 @@ Step 1 establishes both commands, so they work from Step 1 onward. `npm test` ru
 | Stores | Run against the test DB through `__setDbForTests`. A "restart" is simulated by re-creating the store state and calling `hydrate()` |
 | Device integrations (file system, picker, location) | `jest.mock` of the Expo modules. Services are thin and have injectable boundaries |
 | Deprecated API usage | `noDeprecatedApis.test.ts` |
-| UI rendering | Covered by `tsc` and the manual checklist. No UI test library is added, which keeps dependencies minimal. Screen logic lives in tested stores and utilities |
+| UI rendering | Steps 1–6: `tsc` and the manual checklist. Step 7 adds component tests with `@testing-library/react-native`. Screen logic lives in tested stores and utilities |
 
 ### 8.3 Test DB harness
 `src/__tests__/helpers/testDb.ts` returns a `Db` backed by `better-sqlite3` in `:memory:` mode. Each test creates a fresh instance, applies migrations, and calls `__setDbForTests`. If `better-sqlite3` cannot load under the `jest-expo` environment, add `/** @jest-environment node */` to the DB test files. If its native prebuild is unavailable on the CI platform, replace it with `sql.js` inside this single helper file (the only file affected).
@@ -834,6 +904,10 @@ Run on the Android emulator or Expo Go after each step. It is reported by the ve
 | **US 3.1** Generate & Reroll | Random title and description, reroll differs, one active quest | 5 | `data/sidequests.*`, `utils/questPicker.ts`, `storage/questRepository.ts`, `store/questStore.ts`, `screens/quests/SidequestsScreen.tsx` | `data/sidequestsData.test.ts`, `utils/questPicker.test.ts`, `storage/questRepository.test.ts`, `store/questStore.test.ts` |
 | **US 3.2** Complete with Photo | Camera or gallery, date/time, optional GPS, saved entry; GPS denial does not block | 3, 6 | `services/{imageService,locationService,completeQuestService}.ts`, `storage/{photoStorage,journalRepository}.ts`, `screens/quests/CompleteQuestScreen.tsx` | `services/{locationService,completeQuestService}.test.ts`, `storage/{photoStorage,journalRepository}.test.ts` |
 | **US 3.3** View Photo Journal | Chronological cards (thumbnail, title, date, optional coordinates) that persist | 6 | `store/journalStore.ts`, `screens/journal/{JournalScreen,JournalDetailScreen}.tsx`, `components/journal/JournalCard.tsx` | `store/journalStore.test.ts`, `storage/journalRepository.test.ts` (ordering, persistence) |
+| **US 1.4** Search & Filter Gear | Search name/brand/notes, category and weight-type pills, category colors | 7 | `utils/search.ts`, `components/common/{SearchBar,FilterChips}.tsx`, `theme/colors.ts`, `GearLockerScreen` | `utils/search.test.ts`, component tests |
+| **US 2.4** Search Packs | Real-time search by name or description | 7 | `utils/search.ts`, `PacksListScreen` | `utils/search.test.ts` |
+| **US 3.4** Add, Edit & Delete Entries | Pre-filled form, photo replace/remove, delete with confirm, data survives migration | 7 | `storage/{migrations,journalRepository}.ts`, `journalStore`, `JournalFormScreen` | `storage/{migrations,journalRepository}.test.ts`, `store/journalStore.test.ts`, component tests |
+| **US 3.5** Search & Filter Journal | Title, range/region, notes; kind, range and pack filters | 7 | `utils/journalFilter.ts`, `JournalScreen` | `utils/journalFilter.test.ts` |
 | Cross-cutting: Offline-first, modern Expo APIs | No network use; no deprecated APIs | 1–6 | whole codebase | `noDeprecatedApis.test.ts`; manual airplane-mode run (Step 6) |
 
 ---
@@ -851,7 +925,7 @@ Run on the Android emulator or Expo Go after each step. It is reported by the ve
 | 7 | **Integer-gram weights.** Decimal grams (e.g. `12.5`) are rejected. | Keeps sums exact. Trivial to relax later with a new migration. |
 | 8 | **Scope changed after Step 1** (multi-pack, new gear fields). | Step 2 updates the Step 1 types on purpose. No data migration is needed because no schema had been created. |
 | 14 | **Quest catalog accuracy.** Distances are estimates, a few elevations are weakly sourced, and trail closures and overnight rules change. | The UI marks distance as approximate and tells the hiker to check closures and rules. The data is one JSON file, easy to correct. |
-| 9 | **Journal is append-only** (no edit or delete). | Not required by SPEC. Adding delete would also have to remove the photo file. |
+| 9 | **Migration 2 rebuilds the journal table** on phones that already hold entries. | One transaction, so a failure leaves version 1 intact; tested with existing rows. |
 | 10 | **Large camera photos in list views.** | Pick quality is 0.7 and Android downsamples to view size. A thumbnail pipeline is a post-v1 optimization. |
 | 11 | **Orphaned photo files** after a crash between copy and insert. | The rollback in `completeQuestService` handles caught errors. An optional startup sweep is deferred to post-v1. |
 | 12 | **Placeholders replaced across steps** (e.g. `GearLockerScreen` is created in Step 2 and filled in Step 3). | Every such file is listed under both steps' Allowed files, so the verifier sees the re-touch as in-scope. |
