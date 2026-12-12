@@ -2,11 +2,13 @@ import { initDatabase } from '@/storage/database';
 
 import { useGearStore } from './gearStore';
 import { usePackStore } from './packStore';
+import { useQuestStore } from './questStore';
 
 /** Loads every store from the database. */
 async function hydrateAll(): Promise<void> {
   await useGearStore.getState().hydrate();
   await usePackStore.getState().hydrate();
+  await useQuestStore.getState().hydrate();
 }
 
 /** Everything that must finish before the first screen is shown. */
