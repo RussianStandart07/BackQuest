@@ -4,6 +4,7 @@ import { migrate } from '@/storage/migrations';
 import { deletePhoto, deleteQuietly, importPhoto } from '@/storage/photoStorage';
 import type { Db } from '@/storage/types';
 import { useGearStore } from '@/store/gearStore';
+import { usePackStore } from '@/store/packStore';
 import type { GearInput } from '@/types';
 import { computeWeightSummary } from '@/utils/weight';
 
@@ -42,6 +43,7 @@ beforeEach(async () => {
   await migrate(db);
   __setDbForTests(db);
   useGearStore.setState({ items: [], lastError: null });
+  usePackStore.setState({ packs: [], rows: [], lastError: null });
   jest.clearAllMocks();
   jest.spyOn(console, 'error').mockImplementation(() => {});
   let count = 0;
@@ -162,6 +164,22 @@ describe('gearStore', () => {
     expect(store().items).toBe(before);
     expect(store().lastError).toBe('Could not delete the item.');
     expect(mockDelete).not.toHaveBeenCalled();
+  });
+
+  it('drops a deleted item from every pack, but not when the delete fails', async () => {
+    await store().add(tent);
+    const [item] = store().items;
+    await usePackStore.getState().create({ name: 'Weekend', description: null });
+    const [pack] = usePackStore.getState().packs;
+    await usePackStore.getState().setItemInPack(pack.id, item.id, true);
+    const before = usePackStore.getState().rows;
+
+    jest.spyOn(db, 'runAsync').mockRejectedValueOnce(new Error('locked'));
+    await store().remove(item.id);
+    expect(usePackStore.getState().rows).toBe(before);
+
+    await store().remove(item.id);
+    expect(usePackStore.getState().rows).toEqual([]);
   });
 
   it('restores the same items on hydrate (restart)', async () => {

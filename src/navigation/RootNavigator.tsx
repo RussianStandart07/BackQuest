@@ -2,6 +2,9 @@ import { DefaultTheme, NavigationContainer, type Theme } from '@react-navigation
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { GearFormScreen } from '@/screens/gear/GearFormScreen';
+import { PackDetailScreen } from '@/screens/packs/PackDetailScreen';
+import { PackFormScreen } from '@/screens/packs/PackFormScreen';
+import { SelectGearScreen } from '@/screens/packs/SelectGearScreen';
 import { colors } from '@/theme/colors';
 import type { RootStackParamList } from '@/types';
 
@@ -25,6 +28,9 @@ export function RootNavigator() {
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Tabs" component={TabNavigator} />
         <Stack.Screen name="GearForm" component={GearFormScreen} />
+        <Stack.Screen name="PackForm" component={PackFormScreen} />
+        <Stack.Screen name="PackDetail" component={PackDetailScreen} />
+        <Stack.Screen name="SelectGear" component={SelectGearScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

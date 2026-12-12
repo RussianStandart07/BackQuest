@@ -18,9 +18,12 @@ interface QuickAddMenuProps {
 export function QuickAddMenu({ visible, bottomOffset, onClose }: QuickAddMenuProps) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
-  // An entry without an action is shown disabled: the pack form does not exist yet (Step 4).
   const entries = [
-    { label: 'New pack', icon: 'bag-personal', onPress: undefined },
+    {
+      label: 'New pack',
+      icon: 'bag-personal',
+      onPress: () => navigation.navigate('PackForm', { mode: 'create' }),
+    },
     {
       label: 'New gear item',
       icon: 'clipboard-text',
@@ -44,13 +47,11 @@ export function QuickAddMenu({ visible, bottomOffset, onClose }: QuickAddMenuPro
             <Pressable
               key={label}
               accessibilityRole="button"
-              accessibilityState={{ disabled: !onPress }}
-              disabled={!onPress}
               onPress={() => {
                 onClose();
-                onPress?.();
+                onPress();
               }}
-              style={[styles.entry, !onPress && styles.disabled]}
+              style={styles.entry}
             >
               <MaterialCommunityIcons name={icon} size={22} color={colors.text} />
               <Text style={styles.label}>{label}</Text>
@@ -86,9 +87,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-  },
-  disabled: {
-    opacity: 0.4,
   },
   label: {
     ...typography.body,

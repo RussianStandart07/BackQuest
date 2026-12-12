@@ -1,0 +1,148 @@
+import type { GearCategory, GearItem, PackItem, WeightClass } from '@/types';
+import { formatPackKg, summarizePack, validatePackInput } from '@/utils/packSummary';
+
+const gear = (
+  id: number,
+  category: GearCategory,
+  weightGrams: number,
+  weightClass: WeightClass = 'Base Weight',
+): GearItem => ({
+  id,
+  name: `Item ${id}`,
+  brand: null,
+  category,
+  weightGrams,
+  weightClass,
+  notes: null,
+  photoPath: null,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+});
+
+const row = (gearItemId: number, isPacked = false): PackItem => ({
+  id: gearItemId * 10,
+  packId: 1,
+  gearItemId,
+  isPacked,
+  addedAt: '2026-01-01T00:00:00.000Z',
+});
+
+const items = [
+  gear(1, 'Shelter', 1200),
+  gear(2, 'Cooking', 450, 'Consumable'),
+  gear(3, 'Clothing', 700, 'Worn'),
+];
+
+describe('summarizePack', () => {
+  it('adds up counts and planned, packed and base grams', () => {
+    const summary = summarizePack([row(1, true), row(2, true), row(3)], items);
+
+    expect(summary).toMatchObject({
+      totalCount: 3,
+      packedCount: 2,
+      plannedGrams: 2350,
+      packedGrams: 1650,
+      baseGrams: 1200,
+    });
+    expect(summary.rows[0]).toEqual({ ...row(1, true), gear: items[0] });
+  });
+
+  it('ignores rows whose gear does not exist', () => {
+    const summary = summarizePack([row(1), row(99, true)], items);
+
+    expect(summary.rows.map((r) => r.gearItemId)).toEqual([1]);
+    expect(summary).toMatchObject({
+      totalCount: 1,
+      packedCount: 0,
+      plannedGrams: 1200,
+      packedGrams: 0,
+    });
+  });
+
+  it('gives zeros and no segments for an empty pack', () => {
+    expect(summarizePack([], items)).toEqual({
+      rows: [],
+      totalCount: 0,
+      packedCount: 0,
+      plannedGrams: 0,
+      packedGrams: 0,
+      baseGrams: 0,
+      segments: [],
+    });
+  });
+
+  it('has the top 4 categories by weight and then the combined rest', () => {
+    const all = [
+      gear(1, 'Shelter', 100),
+      gear(2, 'Sleep System', 600),
+      gear(3, 'Cooking', 500),
+      gear(4, 'Clothing', 300),
+      gear(5, 'Electronics', 200),
+      gear(6, 'Other', 50),
+      gear(7, 'Clothing', 500),
+    ];
+
+    expect(summarizePack(all.map((item) => row(item.id)), all).segments).toEqual([
+      { category: 'Clothing', grams: 800 },
+      { category: 'Sleep System', grams: 600 },
+      { category: 'Cooking', grams: 500 },
+      { category: 'Electronics', grams: 200 },
+      { category: null, grams: 150 },
+    ]);
+  });
+
+  it('has no rest segment and no empty segments with few categories', () => {
+    expect(summarizePack([row(1), row(2)], items).segments).toEqual([
+      { category: 'Shelter', grams: 1200 },
+      { category: 'Cooking', grams: 450 },
+    ]);
+  });
+
+  it('follows a changed gear weight', () => {
+    const rows = [row(1, true), row(2)];
+    const heavier = [{ ...items[0], weightGrams: 2000 }, items[1]];
+
+    expect(summarizePack(rows, heavier)).toMatchObject({
+      plannedGrams: 2450,
+      packedGrams: 2000,
+      baseGrams: 2000,
+    });
+  });
+});
+
+describe('formatPackKg', () => {
+  it('shows kilograms with 2 decimals', () => {
+    expect(formatPackKg(0)).toBe('0.00');
+    expect(formatPackKg(9570)).toBe('9.57');
+    expect(formatPackKg(1005)).toBe('1.01');
+  });
+});
+
+describe('validatePackInput', () => {
+  it('trims the fields and turns a blank description into null', () => {
+    expect(validatePackInput({ name: '  Weekend ', description: '   ' })).toEqual({
+      ok: true,
+      value: { name: 'Weekend', description: null },
+    });
+  });
+
+  it('accepts the maximum lengths', () => {
+    const values = { name: 'n'.repeat(80), description: 'd'.repeat(120) };
+    expect(validatePackInput(values)).toEqual({ ok: true, value: values });
+  });
+
+  it('rejects a blank name', () => {
+    expect(validatePackInput({ name: '   ', description: '' })).toEqual({
+      ok: false,
+      errors: { name: expect.any(String) },
+    });
+  });
+
+  it('rejects an over-long name and description', () => {
+    const result = validatePackInput({ name: 'n'.repeat(81), description: 'd'.repeat(121) });
+    expect(result).toEqual({
+      ok: false,
+      errors: { name: expect.any(String), description: expect.any(String) },
+    });
+  });
+});

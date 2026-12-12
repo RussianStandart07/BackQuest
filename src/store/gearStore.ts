@@ -6,6 +6,8 @@ import { deletePhoto, deleteQuietly, importPhoto } from '@/storage/photoStorage'
 import type { GearInput, GearItem, WeightSummary } from '@/types';
 import { computeWeightSummary } from '@/utils/weight';
 
+import { usePackStore } from './packStore';
+
 interface GearState {
   items: GearItem[];
   lastError: string | null;
@@ -92,6 +94,7 @@ export const useGearStore = create<GearState>()((set, get) => {
         return fail('Could not delete the item.', error);
       }
       set({ items: get().items.filter((item) => item.id !== id), lastError: null });
+      usePackStore.getState().dropGear(id);
       if (photo) deletePhoto(photo);
       return true;
     },
