@@ -1,6 +1,7 @@
 import { DefaultTheme, NavigationContainer, type Theme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { GearFormScreen } from '@/screens/gear/GearFormScreen';
 import { colors } from '@/theme/colors';
 import type { RootStackParamList } from '@/types';
 
@@ -23,6 +24,7 @@ export function RootNavigator() {
     <NavigationContainer theme={theme}>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Tabs" component={TabNavigator} />
+        <Stack.Screen name="GearForm" component={GearFormScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

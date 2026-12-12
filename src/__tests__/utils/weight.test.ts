@@ -1,6 +1,13 @@
 import { GEAR_CATEGORIES, WEIGHT_CLASSES } from '@/constants/gear';
 import type { GearCategory, GearItem, WeightClass } from '@/types';
-import { computeWeightSummary, formatGrams, formatGramsAndKg, gramsToKg } from '@/utils/weight';
+import {
+  computeWeightSummary,
+  countByCategory,
+  formatGrams,
+  formatGramsAndKg,
+  formatItemWeight,
+  gramsToKg,
+} from '@/utils/weight';
 
 let nextId = 1;
 function item(weightGrams: number, weightClass: WeightClass, category: GearCategory): GearItem {
@@ -73,5 +80,33 @@ describe('weight formatting', () => {
   it('formats grams and kilograms', () => {
     expect(formatGramsAndKg(2350)).toBe('2,350 g (2.35 kg)');
     expect(formatGramsAndKg(1005)).toBe('1,005 g (1.01 kg)');
+  });
+});
+
+describe('formatItemWeight', () => {
+  it('shows grams below 1 kg and kilograms from 1 kg', () => {
+    expect(formatItemWeight(954)).toBe('954 g');
+    expect(formatItemWeight(999)).toBe('999 g');
+    expect(formatItemWeight(1000)).toBe('1.00 kg');
+    expect(formatItemWeight(1170)).toBe('1.17 kg');
+  });
+});
+
+describe('countByCategory', () => {
+  it('counts items per category, including empty categories', () => {
+    expect(
+      countByCategory([
+        item(1, 'Worn', 'Clothing'),
+        item(1, 'Base Weight', 'Clothing'),
+        item(1, 'Consumable', 'Cooking'),
+      ]),
+    ).toEqual({
+      Shelter: 0,
+      'Sleep System': 0,
+      Cooking: 1,
+      Clothing: 2,
+      Electronics: 0,
+      Other: 0,
+    });
   });
 });

@@ -41,8 +41,28 @@ export function formatGrams(grams: number): string {
   return `${groupThousands(grams)} g`;
 }
 
+// Rounds on whole decagrams so that halves (e.g. 1,005 g) round up reliably.
+function formatKg(grams: number): string {
+  return `${(Math.round(grams / 10) / 100).toFixed(2)} kg`;
+}
+
 export function formatGramsAndKg(grams: number): string {
-  // Round on whole decagrams so that halves (e.g. 1,005 g) round up reliably.
-  const kg = (Math.round(grams / 10) / 100).toFixed(2);
-  return `${formatGrams(grams)} (${kg} kg)`;
+  return `${formatGrams(grams)} (${formatKg(grams)})`;
+}
+
+/** Weight of a single item: grams below 1 kg, kilograms from 1 kg. */
+export function formatItemWeight(grams: number): string {
+  return grams < 1000 ? formatGrams(grams) : formatKg(grams);
+}
+
+/** Number of items per category; every category is present. */
+export function countByCategory(items: GearItem[]): Record<GearCategory, number> {
+  const counts = Object.fromEntries(GEAR_CATEGORIES.map((category) => [category, 0])) as Record<
+    GearCategory,
+    number
+  >;
+  for (const { category } of items) {
+    counts[category] += 1;
+  }
+  return counts;
 }

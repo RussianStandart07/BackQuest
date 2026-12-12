@@ -1,9 +1,12 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import type { RootStackParamList } from '@/types';
 
 interface QuickAddMenuProps {
   visible: boolean;
@@ -12,13 +15,19 @@ interface QuickAddMenuProps {
   onClose: () => void;
 }
 
-// Both entries stay disabled until their forms exist (gear in Step 3, packs in Step 4).
-const ENTRIES = [
-  { label: 'New pack', icon: 'bag-personal' },
-  { label: 'New gear item', icon: 'clipboard-text' },
-] as const;
-
 export function QuickAddMenu({ visible, bottomOffset, onClose }: QuickAddMenuProps) {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+
+  // An entry without an action is shown disabled: the pack form does not exist yet (Step 4).
+  const entries = [
+    { label: 'New pack', icon: 'bag-personal', onPress: undefined },
+    {
+      label: 'New gear item',
+      icon: 'clipboard-text',
+      onPress: () => navigation.navigate('GearForm', { mode: 'create' }),
+    },
+  ] as const;
+
   return (
     <Modal
       visible={visible}
@@ -31,13 +40,17 @@ export function QuickAddMenu({ visible, bottomOffset, onClose }: QuickAddMenuPro
       <Pressable accessibilityLabel="Close menu" style={styles.backdrop} onPress={onClose} />
       <View pointerEvents="box-none" style={[styles.anchor, { bottom: bottomOffset }]}>
         <View style={styles.menu}>
-          {ENTRIES.map(({ label, icon }) => (
+          {entries.map(({ label, icon, onPress }) => (
             <Pressable
               key={label}
               accessibilityRole="button"
-              accessibilityState={{ disabled: true }}
-              disabled
-              style={[styles.entry, styles.disabled]}
+              accessibilityState={{ disabled: !onPress }}
+              disabled={!onPress}
+              onPress={() => {
+                onClose();
+                onPress?.();
+              }}
+              style={[styles.entry, !onPress && styles.disabled]}
             >
               <MaterialCommunityIcons name={icon} size={22} color={colors.text} />
               <Text style={styles.label}>{label}</Text>
