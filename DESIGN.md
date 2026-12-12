@@ -12,7 +12,7 @@
 |---|---|
 | Spec path | `./SPEC.md` |
 | Design path | `./DESIGN.md` |
-| Invocation | `/implement DESIGN.md <step>` where `<step>` ∈ `1…10` |
+| Invocation | `/implement DESIGN.md <step>` where `<step>` ∈ `1…11` |
 | Step granularity | One numbered step in §7 = exactly one `/implement` run = one reviewable `git diff` |
 | Project root | The repository root *is* the Expo project root (`./package.json`, `./App.tsx`, `./src/…`). There is **no** `docs/` folder. |
 | Immutable files | `SPEC.md`, `DESIGN.md` (no step may touch them) |
@@ -33,7 +33,8 @@ Build an **offline-first Android MVP** of BackQuest (React Native + Expo SDK, Ty
 | Epic 1 – Gear Locker | US 1.1, 1.2, 1.3 | Gear CRUD (with optional brand, notes, photo), weight totals by classification and category |
 | Epic 2 – My Packs | US 2.1, 2.2, 2.3 | Multiple packs: create, view, edit, switch, delete; select gear per pack; check off with live Packed vs Planned weight |
 | Epic 3 – Sidequests & Journal | US 3.1, 3.2, 3.3 | Random quest generator with reroll, photo completion with date/time and optional GPS, chronological photo journal |
-| Settings & Backup (Step 10) | US 4.1, 4.2, 4.3 | Settings screen and display preferences, full backup and restore with photos |
+| Settings (Step 10) | US 4.1 | Settings screen and display preferences |
+| Backup (Step 11) | US 4.2, 4.3 | Full backup and restore with photos |
 | Usability (Step 7) | US 1.4, 2.4, 3.4, 3.5 | Search and filters on all three lists, category colors, add/edit/delete journal entries |
 
 ### 1.3 Constraints carried from SPEC §4
@@ -993,14 +994,14 @@ No package or `app.json` change. Pack cards, the selection screen and the journa
 
 ---
 
-### Step 10 – Settings, dark mode, full backup and restore (US 4.1, 4.2, 4.3)
-**Goal:** A Settings screen with persisted preferences, and a backup that moves everything, photos included, to another phone.
+### Step 10 – Settings and dark mode (US 4.1)
+**Goal:** A Settings screen with persisted preferences that change how the app looks and behaves.
 
 > **Intentional changes to earlier steps.** Colors come from a theme hook instead of a static import; weights and prices are formatted according to settings; the pack list order changes from oldest first to newest first by default.
 
 #### A. Settings storage and screen
 1. `types/settings.ts`, migration 5 (§4.3.4, `SCHEMA_VERSION = 5`), `storage/settingsRepository.ts`, `store/settingsStore.ts` (defaults, write-through like the other stores). `bootstrap` hydrates settings first.
-2. `PillHeader` gains an optional left `⋮` pill (accessibility label "Settings"), passed only by the four tab screens. Route `Settings: undefined`. `screens/settings/SettingsScreen.tsx` has the header with a back pill reading **Settings**, then cards: toggles (Dark mode, Group gear by category, Pin summary cards); **UNITS & DISPLAY**; **DEFAULTS**; **DATA**. Each picker row shows its current value and opens a modal. No "PRO" labels.
+2. `PillHeader` gains an optional left `⋮` pill (accessibility label "Settings"), passed only by the four tab screens. Route `Settings: undefined`. `screens/settings/SettingsScreen.tsx` has the header with a back pill reading **Settings**, then cards: toggles (Dark mode, Group gear by category, Pin summary cards); **UNITS & DISPLAY**; **DEFAULTS**. The **DATA** card is added in Step 11. Each picker row shows its current value and opens a modal. No "PRO" labels.
 
 #### B. Display preferences
 | Setting | Behaviour |
@@ -1018,7 +1019,27 @@ No package or `app.json` change. Pack cards, the selection screen and the journa
 
 Dark palette: background `#101B1F`, headerPill `#2F5F69`, tabBar `#24505A`, tabActive `#3C7380`, primary `#5BB3C2`, accent `#8FD6E0`, text `#E6F2F4`, textMuted `#93ABB1`, cardBorder `#27383E`, itemCard `#17303A`, panel `#1C2A30`, field `#16252B`. Category colors are the same in both themes; text on them uses a fixed `onCategory: '#15272B'`, and the category summary bars keep a white track with that text in both.
 
-#### C. Backup and restore
+No package or `app.json` change.
+
+**Allowed files**
+`src/**` except `src/data/**`.
+
+**Tests added or updated**
+- `migrations.test.ts`: version 4 with data migrates to 5 with every row unchanged; fresh databases reach 5.
+- Settings repository and store: defaults, persistence, invalid stored values.
+- `weight` and `price` formatting for every format and currency, including the oz-to-lb carry; pack ordering; category grouping.
+- Theme: both palettes have the same keys; a guard test fails if a component or screen imports a static palette.
+- Component tests: the `⋮` button opens Settings; toggles and pickers write settings; grouped, compact, pinned and edit-mode rendering.
+
+**Done when:** gating commands pass. Manual: check every screen in dark mode; change each setting, restart the app and confirm it persisted.
+
+---
+
+### Step 11 – Full backup and restore (US 4.2, 4.3)
+**Goal:** A backup that moves everything, photos included, to another phone. Builds on Step 10 (the Settings screen and the `settings` table). No schema change.
+
+**Screen:** add the **DATA** card to `SettingsScreen` with **Export full backup** and **Import full backup**, styled through the Step 10 theme.
+
 **Packages** (`npx expo install`): `expo-sharing`, `expo-document-picker`, and `fflate` (pure JavaScript zip). All work in Expo Go. Read the versioned docs first (AGENTS.md).
 
 **Format:** `BackQuest-backup-YYYY-MM-DD.zip`:
@@ -1046,14 +1067,10 @@ A blocking progress overlay covers the app during export and import, so no other
 `src/**` except `src/data/**`, `package.json`, `package-lock.json`, `app.json` (only an entry added by `expo install`).
 
 **Tests added or updated**
-- `migrations.test.ts`: version 4 with data migrates to 5 with every row unchanged; fresh databases reach 5.
-- Settings repository and store: defaults, persistence, invalid stored values.
-- `weight` and `price` formatting for every format and currency, including the oz-to-lb carry; pack ordering; category grouping.
-- Theme: both palettes have the same keys; a guard test fails if a component or screen imports a static palette.
 - Backup: export then import into an empty database gives identical rows (apart from photo names) and identical photo bytes; replaces existing data; a corrupt zip, a newer `schemaVersion`, a missing photo, a `../` entry and a failing insert each leave the database and files as before.
-- Component tests: the `⋮` button opens Settings; toggles and pickers write settings; import asks for confirmation; grouped, compact, pinned and edit-mode rendering.
+- Component tests: export opens the share sheet; import asks for confirmation and shows errors.
 
-**Done when:** gating commands pass. Manual: check every screen in dark mode; export on one phone, import on another (or after clearing Expo Go data) and compare gear, packs, check marks, journal photos and settings.
+**Done when:** gating commands pass. Manual: export on one phone, import on another (or after clearing Expo Go data) and compare gear, packs, check marks, journal photos and settings.
 
 ---
 
@@ -1107,7 +1124,7 @@ Run on the Android emulator or Expo Go after each step. It is reported by the ve
 | **US 1.1 / 2.2 / 3.2** Step 8 additions | `Backpack` category, gear filters while packing, pack on quest completion | 8 | `constants/gear.ts`, `storage/migrations.ts`, `SelectGearScreen`, `PackPicker`, `completeQuestService` | `storage/migrations.test.ts`, `services/completeQuestService.test.ts`, component tests |
 | **US 1.5** Gear Price & Value | Optional EUR price, no negatives, shown on cards and rows, gear and pack totals, data kept | 9 | `utils/price.ts`, `storage/{migrations,gearRepository}.ts`, `GearFormScreen`, `GearLockerScreen`, `PackDetailScreen` | `utils/price.test.ts`, `storage/migrations.test.ts`, component tests |
 | **US 4.1** Settings | `⋮` entry, persisted preferences, dark mode | 10 | `settingsRepository`, `settingsStore`, `SettingsScreen`, `theme/colors.ts` | settings, formatting and component tests |
-| **US 4.2 / 4.3** Backup & Restore | One file with all data and photos; safe replace | 10 | `backupService`, `storage/` | backup round-trip and failure tests |
+| **US 4.2 / 4.3** Backup & Restore | One file with all data and photos; safe replace | 11 | `backupService`, `storage/` | backup round-trip and failure tests |
 | Cross-cutting: Offline-first, modern Expo APIs | No network use; no deprecated APIs | 1–6 | whole codebase | `noDeprecatedApis.test.ts`; manual airplane-mode run (Step 6) |
 
 ---
