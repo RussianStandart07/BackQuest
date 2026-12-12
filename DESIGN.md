@@ -12,7 +12,7 @@
 |---|---|
 | Spec path | `./SPEC.md` |
 | Design path | `./DESIGN.md` |
-| Invocation | `/implement DESIGN.md <step>` where `<step>` ∈ `1…9` |
+| Invocation | `/implement DESIGN.md <step>` where `<step>` ∈ `1…10` |
 | Step granularity | One numbered step in §7 = exactly one `/implement` run = one reviewable `git diff` |
 | Project root | The repository root *is* the Expo project root (`./package.json`, `./App.tsx`, `./src/…`). There is **no** `docs/` folder. |
 | Immutable files | `SPEC.md`, `DESIGN.md` (no step may touch them) |
@@ -33,10 +33,11 @@ Build an **offline-first Android MVP** of BackQuest (React Native + Expo SDK, Ty
 | Epic 1 – Gear Locker | US 1.1, 1.2, 1.3 | Gear CRUD (with optional brand, notes, photo), weight totals by classification and category |
 | Epic 2 – My Packs | US 2.1, 2.2, 2.3 | Multiple packs: create, view, edit, switch, delete; select gear per pack; check off with live Packed vs Planned weight |
 | Epic 3 – Sidequests & Journal | US 3.1, 3.2, 3.3 | Random quest generator with reroll, photo completion with date/time and optional GPS, chronological photo journal |
+| Settings & Backup (Step 10) | US 4.1, 4.2, 4.3 | Settings screen and display preferences, full backup and restore with photos |
 | Usability (Step 7) | US 1.4, 2.4, 3.4, 3.5 | Search and filters on all three lists, category colors, add/edit/delete journal entries |
 
 ### 1.3 Constraints carried from SPEC §4
-Android only (Expo Go / emulator) · TypeScript strict · English UI and code · metric units (g / kg) · **100% of core features work with no network**.
+Android only (Expo Go / emulator) · TypeScript strict · English UI and code · metric storage and input (g / kg), display units selectable from Step 10 · **100% of core features work with no network**.
 
 ### 1.4 Out of scope (SPEC §5)
 Accounts and cloud sync · maps and navigation · social sharing (including the reference app's "Find Gear" / "Find Packs") · budgets and spending history (an optional item price is added in Step 9). Also not built in v1: a quest-history screen, nested containers ("can hold other items"), a "gear type" field, and item quantities (a gear item is in a pack at most once).
@@ -523,6 +524,34 @@ ALTER TABLE gear_items_v3 RENAME TO gear_items;
 ALTER TABLE gear_items ADD COLUMN price REAL CHECK (price IS NULL OR price >= 0);
 ```
 
+#### 4.3.4 Migration 5 (Step 10): settings
+`user_version` 4 → 5. No existing table changes.
+
+```sql
+CREATE TABLE settings (
+  key    TEXT PRIMARY KEY,
+  value  TEXT NOT NULL          -- JSON
+);
+```
+
+A missing row, or a value that does not parse or is not allowed, means the default. Unknown keys are ignored.
+
+```ts
+// types/settings.ts
+export interface Settings {
+  darkMode: boolean;            // false
+  groupByCategory: boolean;     // false
+  pinSummary: boolean;          // false
+  weightFormat: 'metric' | 'grams' | 'imperial';                 // 'metric'
+  packOrder: 'alphabetical' | 'heaviest' | 'lightest' | 'newest'; // 'newest'
+  gearView: 'standard' | 'compact';                              // 'standard'
+  packingMode: 'checklist' | 'edit';                             // 'checklist'
+  currency: 'EUR' | 'USD' | 'GBP' | 'CZK';                       // 'EUR'
+  defaultCategories: GearCategory[];                             // all 7; never empty
+  dailyCalories: number;                                         // 2500; integer 500..10000
+}
+```
+
 ### 4.4 Schema rationale
 - `pack_items` stores **no weight**. Weights are joined from `gear_items` at read time, so edits propagate to every pack automatically (US 1.3).
 - `ON DELETE CASCADE` removes deleted gear from all packs, and a deleted pack's rows, atomically. Deleting a pack never deletes gear.
@@ -615,7 +644,7 @@ RootNavigator (native stack)
 ### 5.1 Visual design (reference screenshots in `references/`)
 The screenshots (`packs-list.jpg`, `gear-inventory.jpg`, `add-gear-form.jpg`) are git-ignored local files that come from another app. Use them for **layout and style only**: do not copy its logo, name or content, and ignore its "Find Gear", "Find Packs", and compare elements. Search (Step 7) uses the visible search field described in Step 7, not the header icon. Where a screenshot and this document disagree, this document wins.
 
-Light theme only. `theme/colors.ts` defines:
+Light theme by default; Step 10 adds a dark one (§7). `theme/colors.ts` defines:
 
 | Token | Value | Use |
 |---|---|---|
@@ -964,6 +993,70 @@ No package or `app.json` change. Pack cards, the selection screen and the journa
 
 ---
 
+### Step 10 – Settings, dark mode, full backup and restore (US 4.1, 4.2, 4.3)
+**Goal:** A Settings screen with persisted preferences, and a backup that moves everything, photos included, to another phone.
+
+> **Intentional changes to earlier steps.** Colors come from a theme hook instead of a static import; weights and prices are formatted according to settings; the pack list order changes from oldest first to newest first by default.
+
+#### A. Settings storage and screen
+1. `types/settings.ts`, migration 5 (§4.3.4, `SCHEMA_VERSION = 5`), `storage/settingsRepository.ts`, `store/settingsStore.ts` (defaults, write-through like the other stores). `bootstrap` hydrates settings first.
+2. `PillHeader` gains an optional left `⋮` pill (accessibility label "Settings"), passed only by the four tab screens. Route `Settings: undefined`. `screens/settings/SettingsScreen.tsx` has the header with a back pill reading **Settings**, then cards: toggles (Dark mode, Group gear by category, Pin summary cards); **UNITS & DISPLAY**; **DEFAULTS**; **DATA**. Each picker row shows its current value and opens a modal. No "PRO" labels.
+
+#### B. Display preferences
+| Setting | Behaviour |
+|---|---|
+| Dark mode | `theme/colors.ts` exports `lightColors` and `darkColors` with the same keys; `useTheme()` picks one. Every component, the tab bar, modals, the navigation theme and the status bar follow it. No component imports a static palette. |
+| Group by category | Gear Locker, Pack Detail and Select gear use section headers in `GEAR_CATEGORIES` order, without empty sections; search and filters still apply. |
+| Pin summary | On: a compact card (total weight, value, category bar) stays above the scrolling list in Gear Locker (replacing the two-page pager there) and Pack Detail (base weight and progress keep scrolling). Off: as today. |
+| Weight format | `metric`: as today. `grams`: always grams. `imperial`: `"2 lb 3.5 oz"`, under 1 lb `"12.3 oz"` (1 oz = 28.349523125 g, one decimal, never `16.0 oz`). Applies to every displayed weight, not to the form input. |
+| Pack order | Alphabetical (case and diacritics ignored), heaviest or lightest by planned weight, newest by `createdAt`; ties by id. Applies to My Packs only. |
+| Gear view | Gear Locker only. `standard`: thumbnail when there is a photo, name, brand, category, one line of notes, weight, price. `compact`: one dense row with category color, name, weight, price. |
+| Packing mode | Pack Detail. `checklist`: as today. `edit`: rows have a remove-from-pack button instead of a checkbox; the gear itself is not deleted and packed state of other rows is kept. |
+| Currency | `formatPrice(value, currency)`: `€149.90`, `$149.90`, `£149.90`, `149.90 Kč`. No conversion; stored numbers are unchanged. The form label and value lines follow. |
+| Default categories | When fewer than 7 are selected, Select gear opens on a "My categories" chip that shows only those; "All" and the single-category chips remain. |
+| Daily calories | Stored and backed up only. Gear has no calorie field, so nothing else reads it yet. |
+
+Dark palette: background `#101B1F`, headerPill `#2F5F69`, tabBar `#24505A`, tabActive `#3C7380`, primary `#5BB3C2`, accent `#8FD6E0`, text `#E6F2F4`, textMuted `#93ABB1`, cardBorder `#27383E`, itemCard `#17303A`, panel `#1C2A30`, field `#16252B`. Category colors are the same in both themes; text on them uses a fixed `onCategory: '#15272B'`, and the category summary bars keep a white track with that text in both.
+
+#### C. Backup and restore
+**Packages** (`npx expo install`): `expo-sharing`, `expo-document-picker`, and `fflate` (pure JavaScript zip). All work in Expo Go. Read the versioned docs first (AGENTS.md).
+
+**Format:** `BackQuest-backup-YYYY-MM-DD.zip`:
+```
+data.json                  { "format": "backquest-backup", "formatVersion": 1, "schemaVersion": 5,
+                             "exportedAt": "...", "tables": { gear_items, packs, pack_items,
+                             active_quest, journal_entries, settings } }
+photos/gear/<file>         one entry per referenced photo, stored uncompressed
+photos/journal/<file>
+```
+The quest catalog is bundled with the app, so there is no `sidequests` table; `active_quest` is the only quest state. Photo paths are already relative to `Paths.document`.
+
+**Export:** `services/backupService.exportBackup()` reads all tables, streams the zip to `Paths.cache` through `FileHandle` (one photo in memory at a time), then calls `Sharing.shareAsync` with `mimeType: 'application/zip'`. A referenced photo that no longer exists is exported as `null` and counted in a message. The screen says the file contains photos and locations and is not encrypted.
+
+**Import, in this order. Nothing on the phone changes before step 3.**
+1. Pick with `getDocumentAsync` (cache copy). Unzip into `Paths.cache/restore/`. Accept only `data.json` and names matching `^photos/(gear|journal)/[A-Za-z0-9_-]+\.[A-Za-z0-9]{1,5}$`; anything else rejects the file (no path traversal).
+2. Validate: `format`, `formatVersion === 1`, `schemaVersion <= SCHEMA_VERSION`, the expected tables and value types, every referenced photo present, enough free space. Then show a confirmation with the counts, stating that all data on this phone is replaced.
+3. Copy the photos into `gear/` and `journal/` under **new unique names** and set each `photo_path` to the new one, so no existing file is overwritten.
+4. In **one transaction**: delete all rows of the six tables, insert the backup rows with their original ids using fixed column lists (never column names taken from the file), then `PRAGMA foreign_key_check`. Any failure rolls back.
+5. On success delete the photos that are no longer referenced and the staging folder, re-run store hydration and return to My Packs. On failure delete the files added in step 3 and the staging folder, and show an error.
+
+A blocking progress overlay covers the app during export and import, so no other write runs.
+
+**Allowed files**
+`src/**` except `src/data/**`, `package.json`, `package-lock.json`, `app.json` (only an entry added by `expo install`).
+
+**Tests added or updated**
+- `migrations.test.ts`: version 4 with data migrates to 5 with every row unchanged; fresh databases reach 5.
+- Settings repository and store: defaults, persistence, invalid stored values.
+- `weight` and `price` formatting for every format and currency, including the oz-to-lb carry; pack ordering; category grouping.
+- Theme: both palettes have the same keys; a guard test fails if a component or screen imports a static palette.
+- Backup: export then import into an empty database gives identical rows (apart from photo names) and identical photo bytes; replaces existing data; a corrupt zip, a newer `schemaVersion`, a missing photo, a `../` entry and a failing insert each leave the database and files as before.
+- Component tests: the `⋮` button opens Settings; toggles and pickers write settings; import asks for confirmation; grouped, compact, pinned and edit-mode rendering.
+
+**Done when:** gating commands pass. Manual: check every screen in dark mode; export on one phone, import on another (or after clearing Expo Go data) and compare gear, packs, check marks, journal photos and settings.
+
+---
+
 ## 8. Test Strategy & Authoritative Local Commands
 
 ### 8.1 Authoritative commands
@@ -1013,6 +1106,8 @@ Run on the Android emulator or Expo Go after each step. It is reported by the ve
 | **US 3.5** Search & Filter Journal | Title, range/region, notes; kind, range and pack filters | 7 | `utils/journalFilter.ts`, `JournalScreen` | `utils/journalFilter.test.ts` |
 | **US 1.1 / 2.2 / 3.2** Step 8 additions | `Backpack` category, gear filters while packing, pack on quest completion | 8 | `constants/gear.ts`, `storage/migrations.ts`, `SelectGearScreen`, `PackPicker`, `completeQuestService` | `storage/migrations.test.ts`, `services/completeQuestService.test.ts`, component tests |
 | **US 1.5** Gear Price & Value | Optional EUR price, no negatives, shown on cards and rows, gear and pack totals, data kept | 9 | `utils/price.ts`, `storage/{migrations,gearRepository}.ts`, `GearFormScreen`, `GearLockerScreen`, `PackDetailScreen` | `utils/price.test.ts`, `storage/migrations.test.ts`, component tests |
+| **US 4.1** Settings | `⋮` entry, persisted preferences, dark mode | 10 | `settingsRepository`, `settingsStore`, `SettingsScreen`, `theme/colors.ts` | settings, formatting and component tests |
+| **US 4.2 / 4.3** Backup & Restore | One file with all data and photos; safe replace | 10 | `backupService`, `storage/` | backup round-trip and failure tests |
 | Cross-cutting: Offline-first, modern Expo APIs | No network use; no deprecated APIs | 1–6 | whole codebase | `noDeprecatedApis.test.ts`; manual airplane-mode run (Step 6) |
 
 ---

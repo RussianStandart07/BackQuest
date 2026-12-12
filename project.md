@@ -22,7 +22,7 @@ The first functional version of **BackQuest** for Android will work completely o
    * Generate a random outdoor challenge from a built-in prompt pool (e.g., *"Brew a hot drink at a scenic viewpoint"*, *"Capture the sunset from a ridge"*, *"Find the oldest tree along the trail"*) with options to accept or reroll the quest.
    * Take a photo of the completed sidequest directly in the app using the device camera, automatically attaching the date/time (and optional GPS coordinates), and save the entry into a local photo journal.
 
-**Navigation:** a floating bottom bar with *My Packs*, *Gear Locker*, a center *+* quick-add button, *Sidequests*, and *Journal*. Light theme with teal/sage pill headers and rounded cards.
+**Navigation:** a floating bottom bar with *My Packs*, *Gear Locker*, a center *+* quick-add button, *Sidequests*, and *Journal*. Light theme (with an optional dark theme) with teal/sage pill headers and rounded cards.
 
 ## Non-Goals (Out of Scope for MVP) – and Why
 * **User Accounts & Cloud Sync:** Require backend infrastructure and reliable internet connectivity, which is often unavailable in the mountains. Local device storage is sufficient for a single user and keeps the MVP lean.

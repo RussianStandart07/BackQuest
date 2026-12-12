@@ -72,8 +72,18 @@ The catalog emphasizes lower and mid-elevation ranges suited to multi-day backpa
 
 ---
 
+### Epic 4: Settings & Backup
+* **US 4.1 – Settings:** As a hiker, I want to set how the app looks and behaves, so that it fits the way I pack.
+  * *Acceptance Criteria:* A top-left `⋮` button on the four main tabs opens **Settings**. It offers: dark mode, group gear by category, pin summary cards; weight format (`kg and g`, `Grams only`, `lb and oz`), pack order (alphabetical, heaviest, lightest, newest), gear view (standard or compact), packing mode (checklist or edit), currency (`€`, `$`, `£`, `Kč`; the symbol only, no conversion); default gear categories for adding gear to a pack; a default daily calorie target. Settings survive restarts. Every feature is unlocked.
+* **US 4.2 – Full Backup:** As a hiker changing phones, I want to export everything, including photos, to one file, so that I lose nothing.
+  * *Acceptance Criteria:* One backup file holds all gear, packs, the active quest, journal entries, settings and every referenced photo, and is offered through the system share sheet. Works offline.
+* **US 4.3 – Restore:** As a hiker on a new phone, I want to import that file, so that everything appears as before.
+  * *Acceptance Criteria:* The user picks the file and confirms that it replaces the data on this phone. All records and photos are restored. A damaged or unsupported file, or a failure part-way, changes nothing.
+
+---
+
 ### Navigation & Visual Style
-A floating bottom navigation bar offers **My Packs**, **Gear Locker**, a center **+** quick-add button (new pack, gear item or journal entry), **Sidequests** and **Journal**. The app uses a light theme with teal/sage pill headers and rounded cards.
+A floating bottom navigation bar offers **My Packs**, **Gear Locker**, a center **+** quick-add button (new pack, gear item or journal entry), **Sidequests** and **Journal**. The app uses a light theme with teal/sage pill headers and rounded cards, with an optional dark teal/slate theme.
 
 ---
 
@@ -81,7 +91,7 @@ A floating bottom navigation bar offers **My Packs**, **Gear Locker**, a center 
 * **Target Platform:** Android (tested via Expo Go / Android Emulator).
 * **Tech Stack:** React Native + Expo SDK (TypeScript).
 * **Language:** English (all UI labels, quests, code, and documentation). Slovak place names keep their original spelling and diacritics.
-* **Units:** Metric system (grams `g` and kilograms `kg`).
+* **Units:** Stored in grams; shown metric by default, with pounds and ounces as a display option. Weight entry stays in `g` or `kg`.
 * **Offline-First:** 100% of core features (gear CRUD, checklists, quest generation, camera capture, and local persistence) must work without an internet connection.
 
 ## 5. Out of Scope (Non-Goals for v1)
