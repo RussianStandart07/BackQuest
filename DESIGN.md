@@ -12,7 +12,7 @@
 |---|---|
 | Spec path | `./SPEC.md` |
 | Design path | `./DESIGN.md` |
-| Invocation | `/implement DESIGN.md <step>` where `<step>` ∈ `1…7` |
+| Invocation | `/implement DESIGN.md <step>` where `<step>` ∈ `1…8` |
 | Step granularity | One numbered step in §7 = exactly one `/implement` run = one reviewable `git diff` |
 | Project root | The repository root *is* the Expo project root (`./package.json`, `./App.tsx`, `./src/…`). There is **no** `docs/` folder. |
 | Immutable files | `SPEC.md`, `DESIGN.md` (no step may touch them) |
@@ -186,7 +186,7 @@ Legend: the number in brackets is the step that **creates** the file. `(+n)` mea
 ```ts
 // src/constants/gear.ts
 export const GEAR_CATEGORIES = [
-  'Shelter', 'Sleep System', 'Cooking', 'Clothing', 'Electronics', 'Other',
+  'Shelter', 'Sleep System', 'Cooking', 'Clothing', 'Electronics', 'Backpack', 'Other',   // 'Backpack' added in Step 8
 ] as const;
 export const WEIGHT_CLASSES = ['Base Weight', 'Consumable', 'Worn'] as const;
 export const WEIGHT_UNITS = ['g', 'kg'] as const;   // input unit only; storage is always grams
@@ -477,6 +477,39 @@ CREATE INDEX idx_journal_completed_at ON journal_entries(completed_at DESC);
 
 `migrate` applies each missing version in order, so a fresh install runs 1 then 2.
 
+#### 4.3.2 Migration 3 (Step 8): the `Backpack` category
+`user_version` 2 → 3. The category `CHECK` can only change by rebuilding `gear_items`.
+
+> **Data-loss trap.** `pack_items.gear_item_id` references `gear_items` with `ON DELETE CASCADE`. With foreign keys on, `DROP TABLE gear_items` deletes every row first and so **empties all packs**. `PRAGMA foreign_keys` cannot be changed inside a transaction.
+
+For this migration `migrate` therefore: (1) runs `PRAGMA foreign_keys = OFF` before the transaction; (2) inside it runs the SQL below, then `PRAGMA foreign_key_check`, and throws if that returns any row; then sets `user_version`; (3) runs `PRAGMA foreign_keys = ON` in a `finally`.
+
+```sql
+CREATE TABLE gear_items_v3 (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  name          TEXT    NOT NULL CHECK (length(trim(name)) > 0),
+  brand         TEXT,
+  category      TEXT    NOT NULL CHECK (category IN
+                  ('Shelter','Sleep System','Cooking','Clothing','Electronics','Backpack','Other')),
+  weight_grams  INTEGER NOT NULL CHECK (weight_grams > 0),
+  weight_class  TEXT    NOT NULL CHECK (weight_class IN ('Base Weight','Consumable','Worn')),
+  notes         TEXT,
+  photo_path    TEXT,
+  created_at    TEXT    NOT NULL,
+  updated_at    TEXT    NOT NULL
+);
+INSERT INTO gear_items_v3
+  SELECT id, name, brand, category, weight_grams, weight_class, notes, photo_path,
+         created_at, updated_at
+  FROM gear_items;
+-- keep the AUTOINCREMENT high-water mark, so ids of deleted gear are not reused
+DELETE FROM sqlite_sequence WHERE name = 'gear_items_v3';
+INSERT INTO sqlite_sequence (name, seq)
+  SELECT 'gear_items_v3', seq FROM sqlite_sequence WHERE name = 'gear_items';
+DROP TABLE gear_items;
+ALTER TABLE gear_items_v3 RENAME TO gear_items;
+```
+
 ### 4.4 Schema rationale
 - `pack_items` stores **no weight**. Weights are joined from `gear_items` at read time, so edits propagate to every pack automatically (US 1.3).
 - `ON DELETE CASCADE` removes deleted gear from all packs, and a deleted pack's rows, atomically. Deleting a pack never deletes gear.
@@ -583,7 +616,7 @@ Light theme only. `theme/colors.ts` defines:
 | `itemCard` | `#E0FBFD` | gear item cards |
 | `panel` / `field` | `#E4EAEC` / `#F7FBFC` | summary card / form sections |
 | `segments` | `#1F5F68`, `#2A8693`, `#3FB3C0`, `#90D3DD`, `#CBD3D5` | neutral greys and teals; no longer used for category bars after Step 7 |
-| `categoryColors` (Step 7) | Shelter `#8FBF9F` · Sleep System `#A9B4E0` · Cooking `#E8B58F` · Clothing `#D9A5B8` · Electronics `#E3D08A` · Other `#B8C2C4` | gear cards, summary bars, filter pills, pack category bars; dark `text` on top |
+| `categoryColors` (Step 7) | Shelter `#8FBF9F` · Sleep System `#A9B4E0` · Cooking `#E8B58F` · Clothing `#D9A5B8` · Electronics `#E3D08A` · Backpack `#C2A68C` (Step 8) · Other `#B8C2C4` | gear cards, summary bars, filter pills, pack category bars; dark `text` on top |
 
 Shared elements:
 - **Pill header** (`PillHeader`): rounded pill at top left with a tent icon (`MaterialCommunityIcons` `tent`) and the screen title, or a back arrow on pushed screens; an optional second pill at top right holds actions. No action means no right pill.
@@ -862,6 +895,33 @@ No package or `app.json` change is needed (§2.2).
 
 ---
 
+### Step 8 – Backpack category, gear filters while packing, pack on quest completion (US 1.1, 2.2, 3.2)
+**Goal:** Add the `Backpack` category, filter gear while adding it to a pack, and link a pack when completing a sidequest.
+
+> **Intentional changes to earlier steps.** `GEAR_CATEGORIES` gains a value, the schema moves to version 3, and tests that count six categories now count seven.
+
+**Actions**
+1. `constants/gear.ts`: add `'Backpack'` before `'Other'` (§4.2). Types, the form dropdown, validation, filter pills, summary bars and pack category bars derive from this list; do not hard-code it elsewhere. `theme/colors.ts`: add its color (§5.1).
+2. Migration 3 exactly as §4.3.2, `SCHEMA_VERSION = 3`. Existing gear, packs and packed state must survive.
+3. `SelectGearScreen`: `SearchBar` and a `FilterChips` row (All plus the 7 categories with color dots) fixed above the list, using `filterGear`; "No matches" with a clear button. Filtering never changes which items are in the pack.
+4. Move the pack `OptionPicker` out of `JournalFormScreen` into `components/journal/PackPicker.tsx` (`value: number | null`, `onChange`; reads `packStore`; "None" first). Use it in `JournalFormScreen` and in `CompleteQuestScreen`, where it defaults to None.
+5. `completeQuestService.completeQuest` takes `packId: number | null` and stores it on the entry.
+
+No package or `app.json` change.
+
+**Allowed files**
+`src/constants/gear.ts`, `src/theme/colors.ts`, `src/storage/migrations.ts`, `src/services/completeQuestService.ts`, `src/screens/packs/SelectGearScreen.tsx`, `src/screens/quests/CompleteQuestScreen.tsx`, `src/screens/journal/JournalFormScreen.tsx`, `src/components/journal/PackPicker.tsx`, `src/components/gear/CategorySummaryCard.tsx`, `src/__tests__/**`.
+
+**Tests added or updated**
+- `migrations.test.ts`: a version-2 database with gear in two packs (some items packed) migrates to 3 with all gear, `pack_items` rows and packed flags unchanged; `Backpack` is accepted and an unknown category rejected; a deleted highest id is not reused; foreign keys are on afterwards, including when the migration fails, and a failure leaves version 2 intact; fresh databases reach 3.
+- Category tests (`weight`, `packSummary`, `CategoryBar`, `GearListItem`): seven categories, each with a distinct color.
+- `completeQuestService.test.ts`: the entry stores the chosen pack, or `null`.
+- Component tests: `SelectGearScreen` filters by category and search without changing pack contents; `CompleteQuestScreen` passes the selected pack to `completeQuest`; `PackPicker` lists None and the packs.
+
+**Done when:** gating commands pass. Manual: upgrade an install that has packs and confirm each still holds its items and check marks; add a backpack; filter while packing; complete a quest with a pack and see it on the journal entry.
+
+---
+
 ## 8. Test Strategy & Authoritative Local Commands
 
 ### 8.1 Authoritative commands
@@ -909,6 +969,7 @@ Run on the Android emulator or Expo Go after each step. It is reported by the ve
 | **US 2.4** Search Packs | Real-time search by name or description | 7 | `utils/search.ts`, `PacksListScreen` | `utils/search.test.ts` |
 | **US 3.4** Add, Edit & Delete Entries | Pre-filled form, photo replace/remove, delete with confirm, data survives migration | 7 | `storage/{migrations,journalRepository}.ts`, `journalStore`, `JournalFormScreen` | `storage/{migrations,journalRepository}.test.ts`, `store/journalStore.test.ts`, component tests |
 | **US 3.5** Search & Filter Journal | Title, range/region, notes; kind, range and pack filters | 7 | `utils/journalFilter.ts`, `JournalScreen` | `utils/journalFilter.test.ts` |
+| **US 1.1 / 2.2 / 3.2** Step 8 additions | `Backpack` category, gear filters while packing, pack on quest completion | 8 | `constants/gear.ts`, `storage/migrations.ts`, `SelectGearScreen`, `PackPicker`, `completeQuestService` | `storage/migrations.test.ts`, `services/completeQuestService.test.ts`, component tests |
 | Cross-cutting: Offline-first, modern Expo APIs | No network use; no deprecated APIs | 1–6 | whole codebase | `noDeprecatedApis.test.ts`; manual airplane-mode run (Step 6) |
 
 ---

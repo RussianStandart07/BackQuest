@@ -16,7 +16,7 @@ Backpackers and solo hikers lack a simple, offline-first mobile tool to accurate
 ### Epic 1: Gear Locker (Personal Gear Inventory)
 *Goal: Allow the hiker to catalog all owned equipment and automatically calculate total weights.*
 
-* **US 1.1 – Add Gear Item:** As a hiker, I want to add a new gear item with a name, category (*Shelter, Sleep System, Cooking, Clothing, Electronics, Other*), weight, and weight classification (*Base Weight, Consumable, Worn*), optionally with a brand, notes and a photo, so that I know everything I own.
+* **US 1.1 – Add Gear Item:** As a hiker, I want to add a new gear item with a name, category (*Shelter, Sleep System, Cooking, Clothing, Electronics, Backpack, Other*), weight, and weight classification (*Base Weight, Consumable, Worn*), optionally with a brand, notes and a photo, so that I know everything I own.
   * *Acceptance Criteria:* Form validates non-empty name and numeric weight > 0; weight can be entered in g or kg and is stored in grams; brand, notes and photo (camera or gallery) are optional; saved item immediately appears in the Gear Locker and persists across app restarts.
 * **US 1.2 – View Weight Breakdown:** As a hiker, I want to see my total Base Weight, Consumable Weight, and Worn Weight automatically summed up and grouped by category, so that I can analyze my pack load.
   * *Acceptance Criteria:* Totals recalculate instantly in grams (and kg) whenever an item is added, edited, or deleted. A category summary also shows the number of items per category.
@@ -24,7 +24,7 @@ Backpackers and solo hikers lack a simple, offline-first mobile tool to accurate
   * *Acceptance Criteria:* Updating or deleting an item updates the Gear Locker and the totals of every pack that contains it immediately.
 
 * **US 1.4 – Search & Filter Gear:** As a hiker, I want to search my Gear Locker and filter it by category and weight type, so that I can find an item quickly.
-  * *Acceptance Criteria:* A search field filters in real time by name, brand or notes; filter pills offer All plus the 6 categories, and All / Base / Consumable / Worn; search and both filters apply together. Each category has its own color, used consistently on gear cards, category summary bars, filter pills and the segmented weight breakdown bars on pack cards and pack detail. Cards, summary bars and pills always show the category name with the color.
+  * *Acceptance Criteria:* A search field filters in real time by name, brand or notes; filter pills offer All plus the 7 categories, and All / Base / Consumable / Worn; search and both filters apply together. Each category has its own color, used consistently on gear cards, category summary bars, filter pills and the segmented weight breakdown bars on pack cards and pack detail. Cards, summary bars and pills always show the category name with the color.
 
 ---
 
@@ -34,7 +34,7 @@ Backpackers and solo hikers lack a simple, offline-first mobile tool to accurate
 * **US 2.1 – Manage Multiple Packs:** As a hiker, I want to create, name (with an optional subtitle/description), view, edit, switch between, and delete multiple packs, so that I can plan different trips separately.
   * *Acceptance Criteria:* My Packs lists every pack as a card with its name, description, item count, total weight, base weight and a category weight breakdown bar; opening a card switches to that pack; deleting a pack asks for confirmation and does not delete any gear; packs persist across app restarts.
 * **US 2.2 – Select Gear for a Pack:** As a hiker, I want to select items from my Gear Locker for a pack, so that I do not have to re-enter item weights manually.
-  * *Acceptance Criteria:* User can toggle which gear items belong to each pack; one item can be in several packs.
+  * *Acceptance Criteria:* User can toggle which gear items belong to each pack; one item can be in several packs. While adding gear to a pack, category pills (All plus the 7 categories, in their colors) and a search field narrow the list.
 * **US 2.3 – Interactive Packing Check-off:** As a hiker, I want to check off items as I physically put them into my backpack and see a live counter of "Packed Weight vs. Planned Weight", so that I don't forget anything before leaving.
   * *Acceptance Criteria:* Toggling a checkbox updates packed item count and packed weight in real time; each pack keeps its own packed state offline.
 
@@ -49,7 +49,7 @@ Backpackers and solo hikers lack a simple, offline-first mobile tool to accurate
 * **US 3.1 – Generate & Reroll Sidequest:** As a hiker, I want to generate a random backpacking challenge from a built-in catalog of Slovak Carpathian destinations (with an option to reroll), so that I have a fun optional goal for my next overnight hike or ridge traverse.
   * *Acceptance Criteria:* Tapping "Generate Quest" displays a random quest with its title, description, destination, mountain range, elevation, approximate distance, duration and difficulty, plus any access or safety note; tapping "Reroll" picks a different quest; user can accept one active quest.
 * **US 3.2 – Complete Quest with Photo:** As a hiker, I want to take a photo using my phone's camera (or pick from gallery) to prove I completed the active sidequest, so that I can log the achievement.
-  * *Acceptance Criteria:* Completing a quest opens the camera/image picker, attaches the current date/time (and optional GPS coordinates if permission is granted), and saves the entry.
+  * *Acceptance Criteria:* Completing a quest opens the camera/image picker, attaches the current date/time (and optional GPS coordinates if permission is granted), lets the hiker optionally link the pack used, and saves the entry.
 * **US 3.3 – View Photo Journal:** As a hiker, I want to browse a chronological journal of my completed sidequests with their photos, timestamps, and optional notes, so that I can revisit my trail memories offline.
   * *Acceptance Criteria:* Journal displays saved cards with thumbnail image, quest title, date, and optional coordinates; entries persist across app restarts.
 
