@@ -40,12 +40,21 @@ Backpackers and solo hikers lack a simple, offline-first mobile tool to accurate
 ### Epic 3: Sidequest Generator & Photo Journal
 *Goal: Add gamification to hikes and save visual proof of completed challenges.*
 
-* **US 3.1 – Generate & Reroll Sidequest:** As a hiker, I want to generate a random outdoor challenge from a built-in pool of quests (with an option to reroll), so that I have a fun optional goal during my hike.
-  * *Acceptance Criteria:* Tapping "Generate Quest" displays a random quest title and description; tapping "Reroll" picks a different quest; user can accept one active quest.
+* **US 3.1 – Generate & Reroll Sidequest:** As a hiker, I want to generate a random backpacking challenge from a built-in catalog of Slovak Carpathian destinations (with an option to reroll), so that I have a fun optional goal for my next overnight hike or ridge traverse.
+  * *Acceptance Criteria:* Tapping "Generate Quest" displays a random quest with its title, description, destination, mountain range, elevation, approximate distance, duration and difficulty, plus any access or safety note; tapping "Reroll" picks a different quest; user can accept one active quest.
 * **US 3.2 – Complete Quest with Photo:** As a hiker, I want to take a photo using my phone's camera (or pick from gallery) to prove I completed the active sidequest, so that I can log the achievement.
   * *Acceptance Criteria:* Completing a quest opens the camera/image picker, attaches the current date/time (and optional GPS coordinates if permission is granted), and saves the entry.
 * **US 3.3 – View Photo Journal:** As a hiker, I want to browse a chronological journal of my completed sidequests with their photos, timestamps, and optional notes, so that I can revisit my trail memories offline.
   * *Acceptance Criteria:* Journal displays saved cards with thumbnail image, quest title, date, and optional coordinates; entries persist across app restarts.
+
+---
+
+#### Sidequest Catalog: Slovak Carpathians
+The catalog emphasizes lower and mid-elevation ranges suited to multi-day backpacking, ridge traverses and overnight hikes, alongside classic higher peaks. Difficulty runs from easy overnighters to multi-day ridge traverses. Each destination has one quest.
+
+* **Western & Central lower/mid Carpathians (15):** Malé Karpaty (Záruby, Vápenná), Biele Karpaty (Veľká Javorina, Vršatec), Považský Inovec (Inovec, Tematín), Strážovské vrchy (Strážov, Vápeč), Javorníky (Veľký Javorník), Tribeč (Veľký Tribeč), Vtáčnik (Vtáčnik), Štiavnické vrchy (Sitno), Kremnické vrchy (Skalka, Flochová), Poľana (Poľana).
+* **Eastern & Southern lower/mid Carpathians (9):** Muránska planina (Fabova hoľa), Slovenský raj (Tomášovský výhľad, Suchá Belá), Slovenský kras (Zádielska tiesňava), Volovské vrchy (Kojšovská hoľa), Čergov (Minčol), Slanské vrchy (Šimonka), Vihorlatské vrchy (Sninský kameň), Poloniny (Kremenec).
+* **Higher ranges & classic peaks (11):** Vysoké Tatry (Kriváň, Kôprovský štít), Nízke Tatry (Ďumbier, Kráľova hoľa), Malá Fatra (Veľký Rozsutec, Veľký Kriváň), Veľká Fatra (Ostredok, Ploská), Chočské vrchy (Veľký Choč), Oravské & Kysucké Beskydy (Babia hora, Veľká Rača).
 
 ---
 
@@ -57,7 +66,7 @@ A floating bottom navigation bar offers **My Packs**, **Gear Locker**, a center 
 ## 4. Constraints
 * **Target Platform:** Android (tested via Expo Go / Android Emulator).
 * **Tech Stack:** React Native + Expo SDK (TypeScript).
-* **Language:** English (all UI labels, quests, code, and documentation).
+* **Language:** English (all UI labels, quests, code, and documentation). Slovak place names keep their original spelling and diacritics.
 * **Units:** Metric system (grams `g` and kilograms `kg`).
 * **Offline-First:** 100% of core features (gear CRUD, checklists, quest generation, camera capture, and local persistence) must work without an internet connection.
 
@@ -68,6 +77,6 @@ A floating bottom navigation bar offers **My Packs**, **Gear Locker**, a center 
 * **Gear Cost / Financial Tracking:** Excluded to focus strictly on pack weight and trail experience.
 
 ## 6. Resolved Decisions (Formerly Open Questions)
-1. **How are sidequests generated?** From a curated, offline JSON pool of 20+ outdoor challenges bundled inside the app (no external AI API required offline).
+1. **How are sidequests generated?** From a curated, offline JSON catalog of 35 Slovak Carpathian backpacking challenges bundled inside the app (no external AI API required offline).
 2. **What happens if GPS permission is denied when completing a quest?** The app still saves the photo journal entry with the date and time, gracefully omitting coordinates instead of blocking the user.
 3. **Where are captured photos stored?** Copied to the app's persistent local document directory (`expo-file-system`) so they do not disappear if cache is cleared.

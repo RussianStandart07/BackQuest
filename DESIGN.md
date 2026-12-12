@@ -41,7 +41,7 @@ Android only (Expo Go / emulator) · TypeScript strict · English UI and code ·
 Accounts and cloud sync · maps and navigation · social sharing (including the reference app's "Find Gear" / "Find Packs") · gear cost tracking. Also not built in v1: editing or deleting journal entries, a quest-history screen, search, nested containers ("can hold other items"), a "gear type" field, and item quantities (a gear item is in a pack at most once).
 
 ### 1.5 Resolved decisions inherited from SPEC §6
-1. Quests come from a bundled JSON pool of ≥ 20 entries (24 planned).
+1. Quests come from a bundled JSON pool of ≥ 20 entries: the 35 Carpathian backpacking sidequests in §4.6.
 2. GPS denied means the entry is saved without coordinates and the user is never blocked.
 3. Photos are copied into the app's persistent document directory.
 
@@ -306,13 +306,22 @@ export type QuestDifficulty = 'Easy' | 'Medium' | 'Hard';
 export type QuestTheme =
   | 'Nature' | 'Photography' | 'Mindfulness' | 'Fitness' | 'Exploration' | 'Camp Life';
 
+export type QuestRegion = 'Western & Central' | 'Eastern & Southern' | 'Higher Ranges';
+
 /** Static entry bundled in src/data/sidequests.json. Never written to SQLite. */
 export interface Sidequest {
-  id: string;                 // "q-001" … "q-024", unique
+  id: string;                 // "q-001" … "q-035", unique
   title: string;
   description: string;
   theme: QuestTheme;
   difficulty: QuestDifficulty;
+  place: string;              // destination, Slovak proper name with diacritics
+  mountainRange: string;      // e.g. "Malé Karpaty"
+  region: QuestRegion;
+  elevationM: number;         // metres above sea level, integer
+  distanceKm: number;         // approximate total walking distance
+  days: number;               // 1..3; nights = days - 1
+  note: string | null;        // access, protection or safety note
 }
 
 /** The single accepted quest (persisted). */
@@ -446,6 +455,51 @@ There is **no seed data**: a fresh install has no packs and shows an empty state
 <Paths.document>/journal/<Date.now()>-<4 hex>.<ext>
 ```
 
+### 4.6 Sidequest catalog (content of `data/sidequests.json`)
+35 entries: 15 Western & Central, 9 Eastern & Southern (24 lower and mid-elevation), 11 higher ranges. Transcribe the table exactly, mapping columns to §4.2 fields (`—` is `null`). Do not add, drop or "correct" rows.
+
+**Difficulty:** *Easy* is an easy overnighter on marked paths; *Medium* is a long or steep trip of 2–3 days; *Hard* is a multi-day ridge traverse, a high or exposed summit, or a remote route.
+
+**Data confidence:** elevations were checked against web sources (mostly Slovak Wikipedia), rounded to whole metres. The values for Suchá Belá, Zádielska tiesňava and Skalka are weaker (not confirmed, or a single non-official source). **Distances and durations are planning estimates, not surveyed routes**, and notes are general cautions rather than a statement of current rules. The UI must present distance as approximate (`≈`).
+
+| ID | Region | Place | Range | Elev. (m) | Dist. (km) | Days | Difficulty | Theme | Title | Challenge (description) | Note |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| q-001 | Western & Central | Záruby | Malé Karpaty | 767 | 22 | 2 | Easy | Camp Life | Ridge Supper | Walk the ridge over the highest point of the Little Carpathians and cook a full hot meal on your overnight. | — |
+| q-002 | Western & Central | Vápenná | Malé Karpaty | 752 | 18 | 2 | Easy | Photography | Limestone Lookout | Photograph the view from the Vápenná lookout tower in the best light of the day. | — |
+| q-003 | Western & Central | Veľká Javorina | Biele Karpaty | 970 | 24 | 2 | Easy | Exploration | Border Meadows | Find a border marker on the Slovak–Czech ridge and record what you can see into each country. | — |
+| q-004 | Western & Central | Vršatec (Chmeľová) | Biele Karpaty | 925 | 20 | 2 | Medium | Photography | Cliffs of Vršatec | Frame the Vršatec cliffs and castle ruin with something from the foreground. | — |
+| q-005 | Western & Central | Inovec | Považský Inovec | 1042 | 26 | 2 | Medium | Fitness | Two-Day Inovec | Reach the summit of Inovec with your full pack and note your climbing time. | — |
+| q-006 | Western & Central | Tematín | Považský Inovec | 564 | 16 | 2 | Easy | Mindfulness | Castle Silence | Sit for ten quiet minutes near the Tematín ruin and list five sounds. | — |
+| q-007 | Western & Central | Strážov | Strážovské vrchy | 1213 | 24 | 2 | Medium | Nature | Highest of Strážov | On the way to Strážov, find three different wildflowers, leaves or mosses without picking them. | — |
+| q-008 | Western & Central | Vápeč | Strážovské vrchy | 956 | 14 | 2 | Easy | Photography | Vápeč Evening | Capture the evening light on the hills from Vápeč. | — |
+| q-009 | Western & Central | Veľký Javorník | Javorníky | 1071 | 40 | 3 | Hard | Fitness | Javorníky Traverse | Complete a three-day ridge walk that crosses Veľký Javorník. | — |
+| q-010 | Western & Central | Veľký Tribeč | Tribeč | 830 | 20 | 2 | Easy | Exploration | Old Stones of Tribeč | Find an old stone wall, marker or ruin along the route and photograph it. | — |
+| q-011 | Western & Central | Vtáčnik | Vtáčnik | 1346 | 30 | 2 | Medium | Nature | Volcanic Rocks | Find the most striking rock formation on the Vtáčnik ridge. | — |
+| q-012 | Western & Central | Sitno | Štiavnické vrchy | 1009 | 18 | 2 | Easy | Camp Life | Sitno Brew | Brew a hot drink at a viewpoint on your way up Sitno. | — |
+| q-013 | Western & Central | Skalka | Kremnické vrchy | 1232 | 17 | 2 | Easy | Camp Life | First Overnighter | Pack for one night, hike to Skalka and write down one thing you will leave at home next time. | — |
+| q-014 | Western & Central | Flochová | Kremnické vrchy | 1317 | 28 | 2 | Medium | Mindfulness | Quiet Summit | Walk the last kilometre to Flochová without headphones or talking. | — |
+| q-015 | Western & Central | Poľana | Poľana | 1458 | 30 | 2 | Medium | Nature | Rim of the Old Volcano | Walk part of the Poľana volcanic rim and find signs of wildlife without approaching any animal. | Protected area: follow local rules. |
+| q-016 | Eastern & Southern | Fabova hoľa | Muránska planina | 1439 | 26 | 2 | Medium | Exploration | Above the Plateau | Climb Fabova hoľa and name three places you can see from the route using your map. | Protected area: follow local rules. |
+| q-017 | Eastern & Southern | Tomášovský výhľad | Slovenský raj | 680 | 16 | 2 | Easy | Photography | Over the Hornád | Photograph the Hornád valley from Tomášovský výhľad, staying well back from the edge. | National park: camp only at official sites. |
+| q-018 | Eastern & Southern | Suchá Belá | Slovenský raj | 959 | 17 | 2 | Medium | Exploration | Ladders and Water | Climb through Suchá Belá and photograph your favourite waterfall from a safe spot. | One-way gorge (upwards only), entry fee possible; camp only at official sites. |
+| q-019 | Eastern & Southern | Zádielska tiesňava | Slovenský kras | 600 | 15 | 2 | Easy | Nature | Walls of Zádiel | Walk the Zádiel gorge and find the rock tower that impresses you most. | National park: stay on marked trails. |
+| q-020 | Eastern & Southern | Kojšovská hoľa | Volovské vrchy | 1246 | 36 | 3 | Medium | Fitness | Eastern Long Walk | Cross Kojšovská hoľa on a three-day walk and record your distance each day. | — |
+| q-021 | Eastern & Southern | Minčol | Čergov | 1157 | 34 | 3 | Medium | Mindfulness | Čergov Solitude | Write a short journal note at sunrise or sunset on your Čergov ridge walk. | — |
+| q-022 | Eastern & Southern | Šimonka | Slanské vrchy | 1092 | 32 | 3 | Medium | Nature | Highest of Slanské | Find the oldest-looking tree on the way to Šimonka. | — |
+| q-023 | Eastern & Southern | Sninský kameň | Vihorlatské vrchy | 1006 | 22 | 2 | Easy | Photography | Stone Above Snina | Photograph the Sninský kameň rock from below and the view from the top. | Protected area: follow local rules. |
+| q-024 | Eastern & Southern | Kremenec | Poloniny | 1221 | 30 | 2 | Hard | Exploration | Three Borders | Reach Kremenec, where Slovakia, Poland and Ukraine meet. | National park and state border: carry ID, stay on the Slovak and marked side. |
+| q-025 | Higher Ranges | Kriváň | Vysoké Tatry | 2495 | 18 | 2 | Hard | Fitness | Slovak Symbol | Reach the summit of Kriváň and note your start and summit times. | TANAP: sleep in official accommodation; seasonal closure from 1 Nov to 31 May. |
+| q-026 | Higher Ranges | Kôprovský štít | Vysoké Tatry | 2363 | 24 | 2 | Hard | Photography | Lakes Below | Photograph the mountain lakes seen on the way to Kôprovský štít. | TANAP: sleep in official accommodation; seasonal closure from 1 Nov to 31 May. |
+| q-027 | Higher Ranges | Ďumbier | Nízke Tatry | 2045 | 38 | 3 | Hard | Fitness | Low Tatras Crest | Traverse the main ridge over Ďumbier on a three-day trip. | National park: use huts and official sites. |
+| q-028 | Higher Ranges | Kráľova hoľa | Nízke Tatry | 1946 | 42 | 3 | Hard | Mindfulness | Spring of Legends | Finish an eastern ridge section at Kráľova hoľa and reflect on the hardest moment of the trip. | National park: use huts and official sites. |
+| q-029 | Higher Ranges | Veľký Rozsutec | Malá Fatra | 1610 | 20 | 2 | Hard | Photography | Jagged Crown | Photograph Veľký Rozsutec from the best viewpoint you find. | National park: chains and possible seasonal closures; camp only where allowed. |
+| q-030 | Higher Ranges | Veľký Kriváň | Malá Fatra | 1709 | 28 | 2 | Medium | Camp Life | Ridge Weekend | Cross Veľký Kriváň and share a summit snack you packed yourself. | National park: use huts and official sites. |
+| q-031 | Higher Ranges | Ostredok | Veľká Fatra | 1596 | 32 | 3 | Medium | Nature | Roof of Veľká Fatra | Walk the grassy crest to Ostredok and note how the weather changes. | National park: use huts and official sites. |
+| q-032 | Higher Ranges | Ploská | Veľká Fatra | 1532 | 26 | 2 | Medium | Camp Life | Salaš Country | Plan your water carry to Ploská and record how much you actually drank. | National park: use huts and official sites. |
+| q-033 | Higher Ranges | Veľký Choč | Chočské vrchy | 1611 | 15 | 2 | Medium | Photography | Panorama of Choč | Take a panorama from Veľký Choč and count the ranges you can identify. | Protected area: follow local rules. |
+| q-034 | Higher Ranges | Babia hora | Oravské Beskydy | 1723 | 22 | 2 | Hard | Mindfulness | Windy Mother | Stand at Babia hora, turn a full circle slowly and name what you see in each direction. | Exposed border summit: check the forecast; protected area. |
+| q-035 | Higher Ranges | Veľká Rača | Kysucké Beskydy | 1236 | 27 | 2 | Medium | Exploration | Kysuce Border Walk | Find a border marker near Veľká Rača and sketch or describe the view. | — |
+
 ---
 
 ## 5. Navigation, Screens & Visual Design
@@ -469,7 +523,7 @@ RootNavigator (native stack)
 | SelectGear | Switch per gear item to add or remove it from this pack | `gearStore`, `packStore` | `packStore.setItemInPack` |
 | GearLocker | Swipeable summary (items per category; Base / Consumable / Worn / Total plus per-category weights), item cards | `gearStore` | – |
 | GearForm | Photo, Basic Info, Extra Info, Notes, Save; inline validation; delete (edit mode) behind a confirm | `gearStore` | `gearStore.add/update/remove` |
-| Sidequests | Generate, Reroll, Accept, active quest card with Complete and Abandon | `questStore` | `questStore.*` |
+| Sidequests | Generate, Reroll, Accept, active quest card with Complete and Abandon; the card shows the §4.6 details | `questStore` | `questStore.*` |
 | CompleteQuest | Camera/gallery source, photo preview, optional note, GPS status line, Save | `questStore` | `completeQuestService.completeQuest` |
 | Journal | Newest-first cards (thumbnail, title, date, optional coordinates) | `journalStore` | – |
 | JournalDetail | Full photo, description, timestamp, coordinates, note | `journalStore` | – |
@@ -686,17 +740,20 @@ No package or `app.json` change is needed (§2.2).
 **Goal:** Bundled quest pool, generate and reroll, accept one active quest, and persist it.
 
 **Actions** (`SidequestsScreen` keeps its `PillHeader` and leaves room for the floating bar, §5.1)
-1. `data/sidequests.json`: **24** quests (`q-001`…`q-024`) across the six themes. `data/sidequests.ts`: typed export `SIDEQUEST_POOL: Sidequest[]` with a runtime guard.
+
+> **Intentional change to Step 1 code.** This step extends `Sidequest` in `src/types/sidequest.ts` with the fields in §4.2. That edit is required, not scope creep.
+
+1. Update `types/sidequest.ts` to match §4.2. `data/sidequests.json`: the 35 quests of §4.6, exactly. `data/sidequests.ts`: typed export `SIDEQUEST_POOL: Sidequest[]` with a runtime guard.
 2. `utils/questPicker.ts`: `pickRandomQuest(pool, excludeIds, rng?)`.
 3. `questRepository.ts`: `getActiveQuest`, `setActiveQuest(sidequestId, acceptedAt)` (upsert on `id = 1`), `clearActiveQuest`.
 4. `questStore.ts`: `candidate`, `active`, `hydrate`, `generate`, `reroll`, `accept`, `abandon`, `clearActive` (store-only clear used after completion in Step 6).
-5. UI: `SidequestsScreen` (Generate / Reroll / Accept / active card with Complete and Abandon) and `QuestCard`. The Complete button is rendered but disabled in this step. `bootstrap.ts` hydrates `questStore`.
+5. UI: `SidequestsScreen` (Generate / Reroll / Accept / active card with Complete and Abandon) and `QuestCard`. The card shows title, description, place and elevation, range, "≈ N km", duration ("Day hike" or "N days"), difficulty and, when present, the note. It also shows the fixed line "Check current trail closures and overnight rules before you go." The Complete button is rendered but disabled in this step. `bootstrap.ts` hydrates `questStore`.
 
 **Allowed files**
-`src/data/{sidequests.json,sidequests.ts}`, `src/utils/questPicker.ts`, `src/storage/questRepository.ts`, `src/store/{questStore,bootstrap}.ts`, `src/screens/quests/SidequestsScreen.tsx`, `src/components/quests/QuestCard.tsx`, `src/__tests__/utils/questPicker.test.ts`, `src/__tests__/data/sidequestsData.test.ts`, `src/__tests__/storage/questRepository.test.ts`, `src/__tests__/store/questStore.test.ts`.
+`src/types/sidequest.ts`, `src/data/{sidequests.json,sidequests.ts}`, `src/utils/questPicker.ts`, `src/storage/questRepository.ts`, `src/store/{questStore,bootstrap}.ts`, `src/screens/quests/SidequestsScreen.tsx`, `src/components/quests/QuestCard.tsx`, `src/__tests__/utils/questPicker.test.ts`, `src/__tests__/data/sidequestsData.test.ts`, `src/__tests__/storage/questRepository.test.ts`, `src/__tests__/store/questStore.test.ts`.
 
 **Tests added**
-- `sidequestsData.test.ts`: pool length ≥ 20, unique IDs, non-empty title and description, and valid `theme` and `difficulty`.
+- `sidequestsData.test.ts`: pool length is 35; unique IDs; non-empty title, description, place and range; valid `theme`, `difficulty` and `region`; positive integer `elevationM`; positive `distanceKm`; `days` in 1..3; region counts 15 / 9 / 11; every difficulty is present; the runtime guard rejects a malformed entry.
 - `questPicker.test.ts`: returns an element of the pool. Never returns an excluded ID (checked across all RNG outputs 0…1). A single-quest pool does not hang and returns that quest. An empty pool returns `null`.
 - `questRepository.test.ts`: set, get, and clear. A second `setActiveQuest` replaces the first (still one row).
 - `questStore.test.ts`: `reroll` always differs from the previous candidate. `accept` persists, and a fresh `hydrate()` restores the active quest. `generate` is a no-op while a quest is active. `abandon` clears both store and DB.
@@ -792,6 +849,7 @@ Run on the Android emulator or Expo Go after each step. It is reported by the ve
 | 6 | **No UI-level automated tests.** | Deliberate: it avoids extra dependencies. Logic is kept out of components, and manual checks are listed per step. |
 | 7 | **Integer-gram weights.** Decimal grams (e.g. `12.5`) are rejected. | Keeps sums exact. Trivial to relax later with a new migration. |
 | 8 | **Scope changed after Step 1** (multi-pack, new gear fields). | Step 2 updates the Step 1 types on purpose. No data migration is needed because no schema had been created. |
+| 14 | **Quest catalog accuracy.** Distances are estimates, a few elevations are weakly sourced, and trail closures and overnight rules change. | The UI marks distance as approximate and tells the hiker to check closures and rules. The data is one JSON file, easy to correct. |
 | 9 | **Journal is append-only** (no edit or delete). | Not required by SPEC. Adding delete would also have to remove the photo file. |
 | 10 | **Large camera photos in list views.** | Pick quality is 0.7 and Android downsamples to view size. A thumbnail pipeline is a post-v1 optimization. |
 | 11 | **Orphaned photo files** after a crash between copy and insert. | The rollback in `completeQuestService` handles caught errors. An optional startup sweep is deferred to post-v1. |
