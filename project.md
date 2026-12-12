@@ -28,7 +28,7 @@ The first functional version of **BackQuest** for Android will work completely o
 * **User Accounts & Cloud Sync:** Require backend infrastructure and reliable internet connectivity, which is often unavailable in the mountains. Local device storage is sufficient for a single user and keeps the MVP lean.
 * **Interactive Route Planner & Offline Maps:** Building custom navigation and map layers would far exceed the MVP timeline and duplicate dedicated navigation apps.
 * **Social Feed & User Sharing:** Adding profiles, comments, and public feeds requires server logic and content moderation, which are not core to solving the primary problem.
-* **Gear Wear Tracking & Price/Budget Management:** The MVP focuses strictly on pack weight optimization and trail experiences rather than financial or lifecycle tracking.
+* **Gear Wear Tracking & Budget Management:** Each gear item can carry an optional price in EUR, with value totals; budgets, spending history and lifecycle tracking stay out of scope.
 
 ## Tech Stack
 * **Target Platform:** Android

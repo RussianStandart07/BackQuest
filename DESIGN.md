@@ -12,7 +12,7 @@
 |---|---|
 | Spec path | `./SPEC.md` |
 | Design path | `./DESIGN.md` |
-| Invocation | `/implement DESIGN.md <step>` where `<step>` ∈ `1…8` |
+| Invocation | `/implement DESIGN.md <step>` where `<step>` ∈ `1…9` |
 | Step granularity | One numbered step in §7 = exactly one `/implement` run = one reviewable `git diff` |
 | Project root | The repository root *is* the Expo project root (`./package.json`, `./App.tsx`, `./src/…`). There is **no** `docs/` folder. |
 | Immutable files | `SPEC.md`, `DESIGN.md` (no step may touch them) |
@@ -39,7 +39,7 @@ Build an **offline-first Android MVP** of BackQuest (React Native + Expo SDK, Ty
 Android only (Expo Go / emulator) · TypeScript strict · English UI and code · metric units (g / kg) · **100% of core features work with no network**.
 
 ### 1.4 Out of scope (SPEC §5)
-Accounts and cloud sync · maps and navigation · social sharing (including the reference app's "Find Gear" / "Find Packs") · gear cost tracking. Also not built in v1: a quest-history screen, nested containers ("can hold other items"), a "gear type" field, and item quantities (a gear item is in a pack at most once).
+Accounts and cloud sync · maps and navigation · social sharing (including the reference app's "Find Gear" / "Find Packs") · budgets and spending history (an optional item price is added in Step 9). Also not built in v1: a quest-history screen, nested containers ("can hold other items"), a "gear type" field, and item quantities (a gear item is in a pack at most once).
 
 ### 1.5 Resolved decisions inherited from SPEC §6
 1. Quests come from a bundled JSON pool of ≥ 20 entries: the 35 Carpathian backpacking sidequests in §4.6.
@@ -199,6 +199,7 @@ export const MAX_BRAND_LENGTH = 60;
 export const MAX_DESCRIPTION_LENGTH = 120;  // pack subtitle
 export const MAX_WEIGHT_GRAMS = 100_000;    // 100 kg sanity cap
 export const MAX_NOTE_LENGTH = 500;         // gear and journal notes
+export const MAX_PRICE = 1_000_000;         // EUR (Step 9)
 export const PHOTO_QUALITY = 0.7;
 export const LOCATION_TIMEOUT_MS = 5_000;
 export const LOCATION_MAX_AGE_MS = 120_000;  // older stored positions are ignored
@@ -221,13 +222,14 @@ export interface GearItem {
   weightClass: WeightClass;
   notes: string | null;       // trimmed, ≤ MAX_NOTE_LENGTH; empty → null
   photoPath: string | null;   // RELATIVE to Paths.document, e.g. "gear/1752485531000-a3f9.jpg"
+  price: number | null;       // EUR, 0..MAX_PRICE, at most 2 decimals (Step 9)
   createdAt: string;          // ISO UTC
   updatedAt: string;          // ISO UTC
 }
 
 export type GearInput = Pick<
   GearItem,
-  'name' | 'brand' | 'category' | 'weightGrams' | 'weightClass' | 'notes' | 'photoPath'
+  'name' | 'brand' | 'category' | 'weightGrams' | 'weightClass' | 'notes' | 'photoPath' | 'price'
 >;
 
 export interface GearFormValues {          // raw form state (weight is text)
@@ -236,11 +238,12 @@ export interface GearFormValues {          // raw form state (weight is text)
   category: GearCategory;
   weightText: string;
   weightUnit: WeightUnit;
+  priceText: string;                       // empty = no price (Step 9)
   weightClass: WeightClass;
   notes: string;
   photoPath: string | null;                // currently stored photo (a newly picked URI is separate state)
 }
-export type GearFormErrors = Partial<Record<'name' | 'brand' | 'weight' | 'notes', string>>;
+export type GearFormErrors = Partial<Record<'name' | 'brand' | 'weight' | 'notes' | 'price', string>>;
 export type GearValidationResult =
   | { ok: true; value: GearInput }
   | { ok: false; errors: GearFormErrors };
@@ -291,6 +294,8 @@ export interface CategorySegment {
   grams: number;
 }
 
+export interface PriceTotal { total: number; pricedCount: number }   // Step 9
+
 export interface PackSummary {
   rows: PackLoadoutRow[];     // orphan rows (no matching gear) excluded
   totalCount: number;
@@ -298,6 +303,7 @@ export interface PackSummary {
   plannedGrams: number;       // Σ gear.weightGrams over rows
   packedGrams: number;        // Σ gear.weightGrams over rows where isPacked
   baseGrams: number;          // Σ over rows with weightClass 'Base Weight'
+  value: PriceTotal;          // Σ price over rows (Step 9)
   segments: CategorySegment[];// one per category with weight, heaviest first; no zero entries (Step 7)
 }
 ```
@@ -510,6 +516,13 @@ DROP TABLE gear_items;
 ALTER TABLE gear_items_v3 RENAME TO gear_items;
 ```
 
+#### 4.3.3 Migration 4 (Step 9): gear price
+`user_version` 3 → 4, in one transaction. Adding a column needs no table rebuild, so no row in any table is touched and foreign keys stay on.
+
+```sql
+ALTER TABLE gear_items ADD COLUMN price REAL CHECK (price IS NULL OR price >= 0);
+```
+
 ### 4.4 Schema rationale
 - `pack_items` stores **no weight**. Weights are joined from `gear_items` at read time, so edits propagate to every pack automatically (US 1.3).
 - `ON DELETE CASCADE` removes deleted gear from all packs, and a deleted pack's rows, atomically. Deleting a pack never deletes gear.
@@ -600,7 +613,7 @@ RootNavigator (native stack)
 **Switching packs** means opening another card from My Packs. There is no "active pack" state.
 
 ### 5.1 Visual design (reference screenshots in `references/`)
-The screenshots (`packs-list.jpg`, `gear-inventory.jpg`, `add-gear-form.jpg`) are git-ignored local files that come from another app. Use them for **layout and style only**: do not copy its logo, name or content, and ignore its "Find Gear", "Find Packs", compare and cost elements. Search (Step 7) uses the visible search field described in Step 7, not the header icon. Where a screenshot and this document disagree, this document wins.
+The screenshots (`packs-list.jpg`, `gear-inventory.jpg`, `add-gear-form.jpg`) are git-ignored local files that come from another app. Use them for **layout and style only**: do not copy its logo, name or content, and ignore its "Find Gear", "Find Packs", and compare elements. Search (Step 7) uses the visible search field described in Step 7, not the header icon. Where a screenshot and this document disagree, this document wins.
 
 Light theme only. `theme/colors.ts` defines:
 
@@ -922,6 +935,35 @@ No package or `app.json` change.
 
 ---
 
+### Step 9 – Gear price and value totals (US 1.5)
+**Goal:** Record an optional price per gear item and show value totals.
+
+> **Intentional changes to earlier steps.** `GearItem` gains `price`, the schema moves to version 4, and existing test fixtures gain the new field. Cost tracking was out of scope until this step.
+
+**Actions**
+1. `types/{gear,pack}.ts` and `constants/limits.ts` per §4.2. Migration 4 per §4.3.3, `SCHEMA_VERSION = 4`. `gearRepository` reads and writes `price`.
+2. `utils/price.ts`: `parsePriceInput(text): number | null | undefined` (`null` for blank; `undefined` when invalid; digits with at most 2 decimals after `.` or `,`; negative values and values above `MAX_PRICE` are invalid), `formatPrice(value)` (`"€149.90"`, `"€1,249.90"`, `"€0.00"`; deterministic, no `Intl`), `sumPrices(items): PriceTotal`, summing in whole cents so there is no floating-point drift.
+3. `validateGearInput` validates `priceText` ("Enter a price such as 149.90.") and returns `price`.
+4. `GearFormScreen`: **Price (€)** in Basic Info after Weight, optional, `decimal-pad`; edit mode pre-fills two decimals; clearing the field removes the price.
+5. `GearListItem` and `ChecklistRow` show the price only when set (`0` counts as set).
+6. **Gear Locker:** one line above the summary pages, "Gear value €X", over all gear (not the filtered list). When only some items have a price, add "· N of M priced". Hidden when no item has a price.
+7. **Pack Detail:** "Pack value €X" beside the total weight: the value of **every item in the pack**, packed or not (`summarizePack().value`). Same "N of M priced" and hidden rules.
+
+No package or `app.json` change. Pack cards, the selection screen and the journal are unchanged.
+
+**Allowed files**
+`src/types/{gear,pack}.ts`, `src/constants/limits.ts`, `src/utils/{price,validation,packSummary}.ts`, `src/storage/{migrations,gearRepository}.ts`, `src/screens/gear/{GearFormScreen,GearLockerScreen}.tsx`, `src/screens/packs/PackDetailScreen.tsx`, `src/components/gear/GearListItem.tsx`, `src/components/packs/ChecklistRow.tsx`, `src/__tests__/**`.
+
+**Tests added or updated**
+- `migrations.test.ts`: a version-3 database with gear, packs (with packed flags), an active quest and journal entries migrates to 4 with every row unchanged and `price` `NULL`; a negative price is rejected; fresh databases reach 4.
+- `utils/price.test.ts`: `"149.90"` and `"149,9"` accepted, blank is `null`, `"-1"`, `"abc"`, `"1.999"`, `"1,249.90"` and over-limit invalid; formatting; `0.1 + 0.2` sums to `0.3`; unpriced items are not counted.
+- `validation`, `gearRepository`, `packSummary` tests: price is validated, persisted, cleared and totalled.
+- Component tests: the gear form saves a decimal price and shows the error for a negative one; gear card and checklist row show the price only when set; Gear Locker and Pack Detail show the totals and hide them without prices.
+
+**Done when:** gating commands pass. Manual: upgrade an install with data and confirm everything is still there; add, change and clear a price; check both totals.
+
+---
+
 ## 8. Test Strategy & Authoritative Local Commands
 
 ### 8.1 Authoritative commands
@@ -970,6 +1012,7 @@ Run on the Android emulator or Expo Go after each step. It is reported by the ve
 | **US 3.4** Add, Edit & Delete Entries | Pre-filled form, photo replace/remove, delete with confirm, data survives migration | 7 | `storage/{migrations,journalRepository}.ts`, `journalStore`, `JournalFormScreen` | `storage/{migrations,journalRepository}.test.ts`, `store/journalStore.test.ts`, component tests |
 | **US 3.5** Search & Filter Journal | Title, range/region, notes; kind, range and pack filters | 7 | `utils/journalFilter.ts`, `JournalScreen` | `utils/journalFilter.test.ts` |
 | **US 1.1 / 2.2 / 3.2** Step 8 additions | `Backpack` category, gear filters while packing, pack on quest completion | 8 | `constants/gear.ts`, `storage/migrations.ts`, `SelectGearScreen`, `PackPicker`, `completeQuestService` | `storage/migrations.test.ts`, `services/completeQuestService.test.ts`, component tests |
+| **US 1.5** Gear Price & Value | Optional EUR price, no negatives, shown on cards and rows, gear and pack totals, data kept | 9 | `utils/price.ts`, `storage/{migrations,gearRepository}.ts`, `GearFormScreen`, `GearLockerScreen`, `PackDetailScreen` | `utils/price.test.ts`, `storage/migrations.test.ts`, component tests |
 | Cross-cutting: Offline-first, modern Expo APIs | No network use; no deprecated APIs | 1–6 | whole codebase | `noDeprecatedApis.test.ts`; manual airplane-mode run (Step 6) |
 
 ---

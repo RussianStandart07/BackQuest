@@ -16,7 +16,7 @@ Backpackers and solo hikers lack a simple, offline-first mobile tool to accurate
 ### Epic 1: Gear Locker (Personal Gear Inventory)
 *Goal: Allow the hiker to catalog all owned equipment and automatically calculate total weights.*
 
-* **US 1.1 – Add Gear Item:** As a hiker, I want to add a new gear item with a name, category (*Shelter, Sleep System, Cooking, Clothing, Electronics, Backpack, Other*), weight, and weight classification (*Base Weight, Consumable, Worn*), optionally with a brand, notes and a photo, so that I know everything I own.
+* **US 1.1 – Add Gear Item:** As a hiker, I want to add a new gear item with a name, category (*Shelter, Sleep System, Cooking, Clothing, Electronics, Backpack, Other*), weight, and weight classification (*Base Weight, Consumable, Worn*), optionally with a brand, price, notes and a photo, so that I know everything I own.
   * *Acceptance Criteria:* Form validates non-empty name and numeric weight > 0; weight can be entered in g or kg and is stored in grams; brand, notes and photo (camera or gallery) are optional; saved item immediately appears in the Gear Locker and persists across app restarts.
 * **US 1.2 – View Weight Breakdown:** As a hiker, I want to see my total Base Weight, Consumable Weight, and Worn Weight automatically summed up and grouped by category, so that I can analyze my pack load.
   * *Acceptance Criteria:* Totals recalculate instantly in grams (and kg) whenever an item is added, edited, or deleted. A category summary also shows the number of items per category.
@@ -25,6 +25,9 @@ Backpackers and solo hikers lack a simple, offline-first mobile tool to accurate
 
 * **US 1.4 – Search & Filter Gear:** As a hiker, I want to search my Gear Locker and filter it by category and weight type, so that I can find an item quickly.
   * *Acceptance Criteria:* A search field filters in real time by name, brand or notes; filter pills offer All plus the 7 categories, and All / Base / Consumable / Worn; search and both filters apply together. Each category has its own color, used consistently on gear cards, category summary bars, filter pills and the segmented weight breakdown bars on pack cards and pack detail. Cards, summary bars and pills always show the category name with the color.
+
+* **US 1.5 – Gear Price & Value:** As a hiker, I want to record what an item cost, so that I know the value of my gear and of what I carry.
+  * *Acceptance Criteria:* Price is optional, in EUR (`€`), accepts decimals such as `149.90` and rejects negative values; gear cards and pack rows show it when set; the Gear Locker shows the total value of all gear and a pack shows the total value of its items; existing data is kept, with no price.
 
 ---
 
@@ -85,7 +88,7 @@ A floating bottom navigation bar offers **My Packs**, **Gear Locker**, a center 
 * **User Accounts & Cloud Sync:** Intentionally excluded in v1 because mountain trails lack reliable connectivity and local storage removes backend complexity.
 * **Interactive Maps & Route Navigation:** Excluded to avoid duplicating dedicated GPS navigation apps (e.g., Mapy.cz, AllTrails) and keep scope focused.
 * **Social Sharing & Public Feeds:** Excluded because multi-user feeds require server moderation and authentication. This includes discovering other people's gear or packs.
-* **Gear Cost / Financial Tracking:** Excluded to focus strictly on pack weight and trail experience.
+* **Budgets & Spending History:** Excluded to focus on pack weight and trail experience. (An optional price per item and value totals are in scope, see US 1.5.)
 
 ## 6. Resolved Decisions (Formerly Open Questions)
 1. **How are sidequests generated?** From a curated, offline JSON catalog of 35 Slovak Carpathian backpacking challenges bundled inside the app (no external AI API required offline).
