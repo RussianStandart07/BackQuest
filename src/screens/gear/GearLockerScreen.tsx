@@ -4,7 +4,6 @@ import { useCallback, useMemo, useState } from 'react';
 import {
   FlatList,
   ScrollView,
-  StyleSheet,
   Text,
   View,
   type NativeScrollEvent,
@@ -14,18 +13,24 @@ import {
 import { EmptyState } from '@/components/common/EmptyState';
 import { FilterChips, type FilterChip } from '@/components/common/FilterChips';
 import { NoMatches } from '@/components/common/NoMatches';
+import { PinnedSummary } from '@/components/common/PinnedSummary';
 import { PillHeader } from '@/components/common/PillHeader';
 import { Screen } from '@/components/common/Screen';
 import { SearchBar } from '@/components/common/SearchBar';
+import { SectionHeader } from '@/components/common/SectionHeader';
 import { CategorySummaryCard } from '@/components/gear/CategorySummaryCard';
 import { GearListItem } from '@/components/gear/GearListItem';
 import { WeightSummaryCard } from '@/components/gear/WeightSummaryCard';
 import { GEAR_CATEGORIES, WEIGHT_CLASSES } from '@/constants/gear';
 import { useGearStore, useWeightSummary } from '@/store/gearStore';
-import { categoryColors, colors } from '@/theme/colors';
+import { useSettingsStore } from '@/store/settingsStore';
+import { categoryColors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 import type { GearItem, RootStackParamList } from '@/types';
+import { toListRows } from '@/utils/grouping';
+import { categorySegments } from '@/utils/packSummary';
 import { formatValueLine, sumPrices } from '@/utils/price';
 import { filterGear, type GearFilters } from '@/utils/search';
 
@@ -45,12 +50,28 @@ const WEIGHT_CLASS_CHIPS: FilterChip<GearFilters['weightClass']>[] = [
   })),
 ];
 
+/** "Gear value …" over the given items; null when none of them has a price. */
+function useGearValueLine(items: GearItem[]): string | null {
+  const currency = useSettingsStore((state) => state.settings.currency);
+  return formatValueLine('Gear value', sumPrices(items), items.length, currency);
+}
+
+/** The pinned summary of all gear, in place of the pager. */
+function PinnedGearSummary({ items }: { items: GearItem[] }) {
+  const { total } = useWeightSummary();
+  const valueLine = useGearValueLine(items);
+  return (
+    <PinnedSummary totalGrams={total} valueLine={valueLine} segments={categorySegments(items)} />
+  );
+}
+
 /** The value line and, below it, the two summary cards side by side, one page at a time. */
 function SummaryPager({ items }: { items: GearItem[] }) {
+  const { styles } = useStyles();
   const summary = useWeightSummary();
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
-  const valueLine = formatValueLine('Gear value', sumPrices(items), items.length);
+  const valueLine = useGearValueLine(items);
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (width > 0) setPage(Math.round(event.nativeEvent.contentOffset.x / width));
@@ -83,10 +104,16 @@ function SummaryPager({ items }: { items: GearItem[] }) {
 }
 
 export function GearLockerScreen() {
+  const { styles } = useStyles();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const items = useGearStore((state) => state.items);
   const [filters, setFilters] = useState(NO_FILTERS);
-  const shown = useMemo(() => filterGear(items, filters), [items, filters]);
+  const grouped = useSettingsStore((state) => state.settings.groupByCategory);
+  const pinned = useSettingsStore((state) => state.settings.pinSummary);
+  const shown = useMemo(
+    () => toListRows(filterGear(items, filters), grouped, (item) => item.category),
+    [items, filters, grouped],
+  );
   const setFilter = <K extends keyof GearFilters>(key: K, value: GearFilters[K]) =>
     setFilters((current) => ({ ...current, [key]: value }));
 
@@ -97,7 +124,10 @@ export function GearLockerScreen() {
 
   return (
     <Screen withTabBar>
-      <PillHeader title="Gear Locker" />
+      <PillHeader
+        title="Gear Locker"
+        onSettings={() => navigation.navigate('Settings')}
+      />
       {items.length === 0 ? (
         <EmptyState
           icon="clipboard-text"
@@ -123,12 +153,21 @@ export function GearLockerScreen() {
               onChange={(weightClass) => setFilter('weightClass', weightClass)}
             />
           </View>
+          {/* Both summaries count all gear, whatever the filters say. */}
+          {pinned ? <PinnedGearSummary items={items} /> : null}
           <FlatList
             data={shown}
-            keyExtractor={(item) => String(item.id)}
-            renderItem={({ item }) => <GearListItem item={item} onPress={edit} />}
-            // The summary counts all gear, whatever the filters say.
-            ListHeaderComponent={<SummaryPager items={items} />}
+            keyExtractor={(row) =>
+              row.type === 'header' ? `header-${row.category}` : String(row.item.id)
+            }
+            renderItem={({ item: row }) =>
+              row.type === 'header' ? (
+                <SectionHeader title={row.category} />
+              ) : (
+                <GearListItem item={row.item} onPress={edit} />
+              )
+            }
+            ListHeaderComponent={pinned ? undefined : <SummaryPager items={items} />}
             ListEmptyComponent={<NoMatches onClear={() => setFilters(NO_FILTERS)} />}
             contentContainerStyle={styles.list}
             keyboardShouldPersistTaps="handled"
@@ -140,7 +179,7 @@ export function GearLockerScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   filters: {
     gap: spacing.sm,
     paddingTop: spacing.md,
@@ -175,4 +214,4 @@ const styles = StyleSheet.create({
   dotActive: {
     backgroundColor: colors.primary,
   },
-});
+}));

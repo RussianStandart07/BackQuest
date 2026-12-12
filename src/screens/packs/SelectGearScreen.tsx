@@ -1,6 +1,6 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Switch, Text, View } from 'react-native';
+import { FlatList, Switch, Text, View } from 'react-native';
 
 import { EmptyState } from '@/components/common/EmptyState';
 import { FilterChips, type FilterChip } from '@/components/common/FilterChips';
@@ -8,18 +8,27 @@ import { NoMatches } from '@/components/common/NoMatches';
 import { PillHeader } from '@/components/common/PillHeader';
 import { Screen } from '@/components/common/Screen';
 import { SearchBar } from '@/components/common/SearchBar';
-import { ERROR_COLOR } from '@/components/common/TextField';
+import { SectionHeader } from '@/components/common/SectionHeader';
 import { GEAR_CATEGORIES } from '@/constants/gear';
 import { useGearStore } from '@/store/gearStore';
 import { usePackStore } from '@/store/packStore';
-import { categoryColors, colors } from '@/theme/colors';
+import { useSettingsStore } from '@/store/settingsStore';
+import { categoryColors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 import type { RootStackParamList } from '@/types';
+import { toListRows } from '@/utils/grouping';
 import { filterGear, type GearFilters } from '@/utils/search';
 import { formatItemWeight } from '@/utils/weight';
 
-type Filters = Pick<GearFilters, 'query' | 'category'>;
+/** The chip for the default categories of the settings. */
+const MINE = 'My categories';
+
+interface Filters {
+  query: string;
+  category: GearFilters['category'] | typeof MINE;
+}
 
 const NO_FILTERS: Filters = { query: '', category: 'All' };
 const CATEGORY_CHIPS: FilterChip<Filters['category']>[] = [
@@ -31,16 +40,34 @@ export function SelectGearScreen({
   navigation,
   route,
 }: NativeStackScreenProps<RootStackParamList, 'SelectGear'>) {
+  const { styles, colors } = useStyles();
   const { packId } = route.params;
   const items = useGearStore((state) => state.items);
   const rows = usePackStore((state) => state.rows);
   const [message, setMessage] = useState<string | null>(null);
-  const [filters, setFilters] = useState(NO_FILTERS);
-  // Only what is listed changes; the pack keeps the items that are filtered out.
-  const shown = useMemo(
-    () => filterGear(items, { ...filters, weightClass: 'All' }),
-    [items, filters],
+  const format = useSettingsStore((state) => state.settings.weightFormat);
+  const grouped = useSettingsStore((state) => state.settings.groupByCategory);
+  const defaults = useSettingsStore((state) => state.settings.defaultCategories);
+  const narrowed = defaults.length < GEAR_CATEGORIES.length;
+  const [filters, setFilters] = useState<Filters>(() =>
+    narrowed ? { ...NO_FILTERS, category: MINE } : NO_FILTERS,
   );
+  const chips = narrowed ? [{ value: MINE } as const, ...CATEGORY_CHIPS] : CATEGORY_CHIPS;
+  // Only what is listed changes; the pack keeps the items that are filtered out.
+  const shown = useMemo(() => {
+    const { query, category } = filters;
+    const mine = category === MINE;
+    const found = filterGear(items, {
+      query,
+      category: mine ? 'All' : category,
+      weightClass: 'All',
+    });
+    return toListRows(
+      mine ? found.filter((item) => defaults.includes(item.category)) : found,
+      grouped,
+      (item) => item.category,
+    );
+  }, [items, filters, defaults, grouped]);
   const selected = new Set(
     rows.filter((row) => row.packId === packId).map((row) => row.gearItemId),
   );
@@ -73,7 +100,7 @@ export function SelectGearScreen({
               placeholder="Search gear"
             />
             <FilterChips
-              chips={CATEGORY_CHIPS}
+              chips={chips}
               value={filters.category}
               onChange={(category) => setFilters((current) => ({ ...current, category }))}
             />
@@ -81,26 +108,32 @@ export function SelectGearScreen({
           <FlatList
             data={shown}
             extraData={rows}
-            keyExtractor={(item) => String(item.id)}
-            renderItem={({ item }) => (
-              <View style={styles.card}>
-                <View style={styles.info}>
-                  <Text numberOfLines={2} style={styles.name}>
-                    {item.name}
-                  </Text>
-                  <Text numberOfLines={1} style={styles.detail}>
-                    {`${item.category} · ${formatItemWeight(item.weightGrams)}`}
-                  </Text>
+            keyExtractor={(row) =>
+              row.type === 'header' ? `header-${row.category}` : String(row.item.id)
+            }
+            renderItem={({ item: row }) => {
+              if (row.type === 'header') return <SectionHeader title={row.category} />;
+              const { item } = row;
+              return (
+                <View style={styles.card}>
+                  <View style={styles.info}>
+                    <Text numberOfLines={2} style={styles.name}>
+                      {item.name}
+                    </Text>
+                    <Text numberOfLines={1} style={styles.detail}>
+                      {`${item.category} · ${formatItemWeight(item.weightGrams, format)}`}
+                    </Text>
+                  </View>
+                  <Switch
+                    accessibilityLabel={item.name}
+                    value={selected.has(item.id)}
+                    onValueChange={(value) => setInPack(item.id, value)}
+                    trackColor={{ false: colors.segments[4], true: colors.tabActive }}
+                    thumbColor={selected.has(item.id) ? colors.primary : colors.switchThumb}
+                  />
                 </View>
-                <Switch
-                  accessibilityLabel={item.name}
-                  value={selected.has(item.id)}
-                  onValueChange={(value) => setInPack(item.id, value)}
-                  trackColor={{ false: colors.segments[4], true: colors.tabActive }}
-                  thumbColor={selected.has(item.id) ? colors.primary : colors.background}
-                />
-              </View>
-            )}
+              );
+            }}
             ListEmptyComponent={<NoMatches onClear={() => setFilters(NO_FILTERS)} />}
             contentContainerStyle={styles.list}
             keyboardShouldPersistTaps="handled"
@@ -112,7 +145,7 @@ export function SelectGearScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   filters: {
     gap: spacing.sm,
     paddingTop: spacing.md,
@@ -145,8 +178,8 @@ const styles = StyleSheet.create({
   },
   message: {
     ...typography.body,
-    color: ERROR_COLOR,
+    color: colors.error,
     textAlign: 'center',
     paddingTop: spacing.md,
   },
-});
+}));

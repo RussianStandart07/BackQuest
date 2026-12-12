@@ -119,6 +119,14 @@ const MIGRATION_4 = `
 ALTER TABLE gear_items ADD COLUMN price REAL CHECK (price IS NULL OR price >= 0);
 `;
 
+/** Schema v5 (DESIGN.md section 4.3.4): settings. No existing table changes. */
+const MIGRATION_5 = `
+CREATE TABLE settings (
+  key    TEXT PRIMARY KEY,
+  value  TEXT NOT NULL          -- JSON
+);
+`;
+
 interface Migration {
   sql: string;
   /** Set when a table that others reference is dropped, which needs foreign keys off. */
@@ -131,8 +139,9 @@ const MIGRATIONS: Migration[] = [
   { sql: MIGRATION_2 },
   { sql: MIGRATION_3, rebuildsReferencedTable: true },
   { sql: MIGRATION_4 },
+  { sql: MIGRATION_5 },
 ];
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 
 /** Applies each missing version in order. A no-op when the database is up to date. */
 export async function migrate(db: Db): Promise<void> {

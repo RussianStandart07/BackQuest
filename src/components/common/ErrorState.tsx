@@ -1,8 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 
 interface ErrorStateProps {
   message: string;
@@ -10,6 +10,7 @@ interface ErrorStateProps {
 }
 
 export function ErrorState({ message, onRetry }: ErrorStateProps) {
+  const { styles } = useStyles();
   return (
     <View style={styles.container}>
       <Text style={styles.message}>{message}</Text>
@@ -20,7 +21,7 @@ export function ErrorState({ message, onRetry }: ErrorStateProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   container: {
     flex: 1,
     alignItems: 'center',
@@ -44,4 +45,4 @@ const styles = StyleSheet.create({
     ...typography.button,
     color: colors.background,
   },
-});
+}));

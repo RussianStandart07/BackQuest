@@ -1,7 +1,7 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
+import { createThemedStyles } from '@/theme/useTheme';
 
 export interface FilterChip<T extends string> {
   value: T;
@@ -19,6 +19,7 @@ interface FilterChipsProps<T extends string> {
 
 /** A horizontally scrolling row of chips, exactly one of them selected. */
 export function FilterChips<T extends string>({ chips, value, onChange }: FilterChipsProps<T>) {
+  const { styles } = useStyles();
   return (
     <ScrollView
       horizontal
@@ -52,7 +53,7 @@ export function FilterChips<T extends string>({ chips, value, onChange }: Filter
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   scroll: {
     flexGrow: 0,
   },
@@ -84,4 +85,4 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.text,
   },
-});
+}));

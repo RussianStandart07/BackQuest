@@ -1,24 +1,27 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useRef, useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/common/Button';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PillHeader } from '@/components/common/PillHeader';
+import { PinnedSummary } from '@/components/common/PinnedSummary';
 import { Screen } from '@/components/common/Screen';
-import { ERROR_COLOR } from '@/components/common/TextField';
+import { SectionHeader } from '@/components/common/SectionHeader';
 import { CategoryBar } from '@/components/packs/CategoryBar';
 import { ChecklistRow } from '@/components/packs/ChecklistRow';
 import { PackProgressBar } from '@/components/packs/PackProgressBar';
 import { usePackLoadout } from '@/store/packSelectors';
 import { usePackStore } from '@/store/packStore';
-import { colors } from '@/theme/colors';
+import { useSettingsStore } from '@/store/settingsStore';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 import type { RootStackParamList } from '@/types';
+import { toListRows } from '@/utils/grouping';
 import { formatValueLine } from '@/utils/price';
 import { formatGramsAndKg } from '@/utils/weight';
 
@@ -26,9 +29,13 @@ export function PackDetailScreen({
   navigation,
   route,
 }: NativeStackScreenProps<RootStackParamList, 'PackDetail'>) {
+  const { styles, colors } = useStyles();
   const { packId } = route.params;
   const pack = usePackStore((state) => state.packs.find((item) => item.id === packId));
   const summary = usePackLoadout(packId);
+  const { weightFormat, currency, groupByCategory, pinSummary, packingMode } = useSettingsStore(
+    (state) => state.settings,
+  );
   const insets = useSafeAreaInsets();
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -39,6 +46,14 @@ export function PackDetailScreen({
   const toggle = useCallback(
     async (gearId: number) => {
       const saved = await usePackStore.getState().togglePacked(packId, gearId);
+      setMessage(saved ? null : usePackStore.getState().lastError);
+    },
+    [packId],
+  );
+
+  const removeFromPack = useCallback(
+    async (gearId: number) => {
+      const saved = await usePackStore.getState().setItemInPack(packId, gearId, false);
       setMessage(saved ? null : usePackStore.getState().lastError);
     },
     [packId],
@@ -60,7 +75,9 @@ export function PackDetailScreen({
   };
 
   const goBack = () => navigation.goBack();
-  const valueLine = formatValueLine('Pack value', summary.value, summary.totalCount);
+  const valueLine = formatValueLine('Pack value', summary.value, summary.totalCount, currency);
+  const listRows = toListRows(summary.rows, groupByCategory, (row) => row.gear.category);
+  const onRemove = packingMode === 'edit' ? removeFromPack : undefined;
 
   if (!pack) {
     return (
@@ -101,23 +118,45 @@ export function PackDetailScreen({
         }
       />
 
+      {pinSummary ? (
+        <PinnedSummary
+          totalGrams={summary.plannedGrams}
+          valueLine={valueLine}
+          segments={summary.segments}
+        />
+      ) : null}
+
       <FlatList
-        data={summary.rows}
-        keyExtractor={(row) => String(row.id)}
-        renderItem={({ item }) => <ChecklistRow row={item} onToggle={toggle} />}
+        data={listRows}
+        keyExtractor={(row) =>
+          row.type === 'header' ? `header-${row.category}` : String(row.item.id)
+        }
+        renderItem={({ item: row }) =>
+          row.type === 'header' ? (
+            <SectionHeader title={row.category} />
+          ) : (
+            <ChecklistRow row={row.item} onToggle={toggle} onRemove={onRemove} />
+          )
+        }
         ListHeaderComponent={
           <View style={styles.summary}>
             {pack.description ? <Text style={styles.body}>{pack.description}</Text> : null}
-            <View style={styles.figureRow}>
-              <Text style={styles.body}>Total weight</Text>
-              <Text style={styles.figure}>{formatGramsAndKg(summary.plannedGrams)}</Text>
-            </View>
-            {valueLine ? <Text style={styles.value}>{valueLine}</Text> : null}
+            {pinSummary ? null : (
+              <>
+                <View style={styles.figureRow}>
+                  <Text style={styles.body}>Total weight</Text>
+                  <Text style={styles.figure}>
+                    {formatGramsAndKg(summary.plannedGrams, weightFormat)}
+                  </Text>
+                </View>
+                {valueLine ? <Text style={styles.value}>{valueLine}</Text> : null}
+              </>
+            )}
             <View style={styles.figureRow}>
               <Text style={styles.body}>Base weight</Text>
-              <Text style={styles.figure}>{formatGramsAndKg(summary.baseGrams)}</Text>
+              <Text style={styles.figure}>{formatGramsAndKg(summary.baseGrams, weightFormat)}</Text>
             </View>
-            <CategoryBar segments={summary.segments} />
+            {pinSummary ? null : <CategoryBar segments={summary.segments} />}
             <PackProgressBar summary={summary} />
           </View>
         }
@@ -191,7 +230,7 @@ export function PackDetailScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   list: {
     gap: spacing.md,
     paddingTop: spacing.lg,
@@ -237,7 +276,7 @@ const styles = StyleSheet.create({
   },
   message: {
     ...typography.body,
-    color: ERROR_COLOR,
+    color: colors.error,
     textAlign: 'center',
   },
   backdrop: {
@@ -259,4 +298,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
-});
+}));

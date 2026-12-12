@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Button } from '@/components/common/Button';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
@@ -10,7 +10,7 @@ import { OptionPicker } from '@/components/common/OptionPicker';
 import { PillHeader } from '@/components/common/PillHeader';
 import { Screen } from '@/components/common/Screen';
 import { SectionHeader } from '@/components/common/SectionHeader';
-import { ERROR_COLOR, TextField } from '@/components/common/TextField';
+import { TextField } from '@/components/common/TextField';
 import { PhotoPickerHeader } from '@/components/gear/PhotoPickerHeader';
 import { GEAR_CATEGORIES, WEIGHT_CLASSES, WEIGHT_UNITS } from '@/constants/gear';
 import {
@@ -19,10 +19,12 @@ import {
   pickFromGallery,
   recoverPendingPhoto,
 } from '@/services/imageService';
+import { CURRENCY_SYMBOLS } from '@/constants/settings';
 import { useGearStore } from '@/store/gearStore';
-import { colors } from '@/theme/colors';
+import { useSettingsStore } from '@/store/settingsStore';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 import type {
   GearFormErrors,
   GearFormValues,
@@ -60,6 +62,8 @@ export function GearFormScreen({
   navigation,
   route,
 }: NativeStackScreenProps<RootStackParamList, 'GearForm'>) {
+  const { styles, colors } = useStyles();
+  const currency = useSettingsStore((state) => state.settings.currency);
   const gearId = route.params.mode === 'edit' ? route.params.gearId : null;
   // Looked up once: the form keeps its own copy, so deleting the item does not blank the screen.
   const [existing] = useState(() =>
@@ -229,7 +233,7 @@ export function GearFormScreen({
             </View>
             <View style={styles.divided}>
               <TextField
-                label="Price (€)"
+                label={`Price (${CURRENCY_SYMBOLS[currency]})`}
                 value={values.priceText}
                 onChangeText={(text) => setField('priceText', text)}
                 keyboardType="decimal-pad"
@@ -304,7 +308,7 @@ export function GearFormScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   flex: {
     flex: 1,
   },
@@ -336,7 +340,7 @@ const styles = StyleSheet.create({
   },
   message: {
     ...typography.body,
-    color: ERROR_COLOR,
+    color: colors.error,
     textAlign: 'center',
   },
-});
+}));

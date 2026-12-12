@@ -1,9 +1,9 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 
 interface SearchBarProps {
   value: string;
@@ -13,6 +13,7 @@ interface SearchBarProps {
 }
 
 export function SearchBar({ value, onChangeText, placeholder }: SearchBarProps) {
+  const { styles, colors } = useStyles();
   return (
     <View style={styles.bar}>
       <MaterialCommunityIcons name="magnify" size={22} color={colors.textMuted} />
@@ -40,7 +41,7 @@ export function SearchBar({ value, onChangeText, placeholder }: SearchBarProps) 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -58,4 +59,4 @@ const styles = StyleSheet.create({
     padding: 0,
     color: colors.text,
   },
-});
+}));

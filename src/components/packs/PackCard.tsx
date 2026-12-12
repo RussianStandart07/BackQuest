@@ -1,11 +1,12 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
+import { useSettingsStore } from '@/store/settingsStore';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 import type { Pack, PackSummary } from '@/types';
-import { formatPackKg } from '@/utils/packSummary';
+import { formatPackWeight } from '@/utils/packSummary';
 
 import { CategoryBar } from './CategoryBar';
 
@@ -16,8 +17,15 @@ interface PackCardProps {
 }
 
 export const PackCard = memo(function PackCard({ pack, summary, onPress }: PackCardProps) {
+  const { styles } = useStyles();
+  const format = useSettingsStore((state) => state.settings.weightFormat);
   const { totalCount, plannedGrams, baseGrams, segments } = summary;
   const count = `${totalCount} ${totalCount === 1 ? 'item' : 'items'}`;
+
+  const total = formatPackWeight(plannedGrams, format);
+  const base = formatPackWeight(baseGrams, format);
+  // The metric card names the unit once, next to the total.
+  const baseText = format === 'metric' ? base.value : `${base.value} ${base.unit}`.trim();
 
   return (
     <Pressable accessibilityRole="button" onPress={() => onPress(pack.id)} style={styles.card}>
@@ -26,8 +34,8 @@ export const PackCard = memo(function PackCard({ pack, summary, onPress }: PackC
           {pack.name}
         </Text>
         <Text style={styles.total}>
-          {formatPackKg(plannedGrams)}
-          <Text style={styles.unit}> kg</Text>
+          {total.value}
+          {total.unit ? <Text style={styles.unit}> {total.unit}</Text> : null}
         </Text>
       </View>
       {pack.description ? (
@@ -36,14 +44,14 @@ export const PackCard = memo(function PackCard({ pack, summary, onPress }: PackC
         </Text>
       ) : null}
       <Text style={styles.meta}>
-        {totalCount === 0 ? count : `${count} · base ${formatPackKg(baseGrams)}`}
+        {totalCount === 0 ? count : `${count} · base ${baseText}`}
       </Text>
       <CategoryBar segments={segments} />
     </Pressable>
   );
 });
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   card: {
     gap: spacing.sm,
     padding: spacing.lg,
@@ -82,4 +90,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.textMuted,
   },
-});
+}));

@@ -5,18 +5,23 @@ import type {
   GearItem,
   PackInput,
   PackItem,
+  Pack,
   PackLoadoutRow,
+  PackOrder,
   PackSummary,
+  WeightFormat,
 } from '@/types';
 
 import { sumPrices } from './price';
+import { normalizeText } from './search';
+import { formatGrams } from './weight';
 
 /** Heaviest categories first; ties keep the order of GEAR_CATEGORIES. */
-function toSegments(rows: PackLoadoutRow[]): CategorySegment[] {
+export function categorySegments(gearItems: GearItem[]): CategorySegment[] {
   return GEAR_CATEGORIES.map((category) => ({
     category,
-    grams: rows.reduce(
-      (sum, { gear }) => (gear.category === category ? sum + gear.weightGrams : sum),
+    grams: gearItems.reduce(
+      (sum, gear) => (gear.category === category ? sum + gear.weightGrams : sum),
       0,
     ),
   }))
@@ -47,7 +52,7 @@ export function summarizePack(rows: PackItem[], gearItems: GearItem[]): PackSumm
     packedGrams: sum(packed),
     baseGrams: sum(joined.filter((row) => row.gear.weightClass === 'Base Weight')),
     value: sumPrices(joined.map((row) => row.gear)),
-    segments: toSegments(joined),
+    segments: categorySegments(joined.map((row) => row.gear)),
   };
 }
 
@@ -55,6 +60,30 @@ export function summarizePack(rows: PackItem[], gearItems: GearItem[]): PackSumm
 export function formatPackKg(grams: number): string {
   // Rounds on whole decagrams so that halves (e.g. 1,005 g) round up reliably.
   return (Math.round(grams / 10) / 100).toFixed(2);
+}
+
+/** The large figure of a pack card with its unit; the imperial figure carries its own units. */
+export function formatPackWeight(
+  grams: number,
+  format: WeightFormat,
+): { value: string; unit: string } {
+  if (format === 'metric') return { value: formatPackKg(grams), unit: 'kg' };
+  if (format === 'grams') return { value: formatGrams(grams).replace(' g', ''), unit: 'g' };
+  return { value: formatGrams(grams, format), unit: '' };
+}
+
+/** A sorted copy for My Packs; equal packs are ordered by id. */
+export function sortPacks<T extends { pack: Pack; summary: Pick<PackSummary, 'plannedGrams'> }>(
+  entries: T[],
+  order: PackOrder,
+): T[] {
+  const compare: Record<PackOrder, (a: T, b: T) => number> = {
+    alphabetical: (a, b) => normalizeText(a.pack.name).localeCompare(normalizeText(b.pack.name)),
+    heaviest: (a, b) => b.summary.plannedGrams - a.summary.plannedGrams,
+    lightest: (a, b) => a.summary.plannedGrams - b.summary.plannedGrams,
+    newest: (a, b) => b.pack.createdAt.localeCompare(a.pack.createdAt),
+  };
+  return [...entries].sort((a, b) => compare[order](a, b) || a.pack.id - b.pack.id);
 }
 
 export interface PackFormValues {

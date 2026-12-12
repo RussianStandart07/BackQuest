@@ -1,14 +1,17 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
+import { useSettingsStore } from '@/store/settingsStore';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 import type { WeightSummary } from '@/types';
 import { formatGramsAndKg } from '@/utils/weight';
 
 import { CategoryBreakdownList } from './CategoryBreakdownList';
 
 export function WeightSummaryCard({ summary }: { summary: WeightSummary }) {
+  const { styles } = useStyles();
+  const format = useSettingsStore((state) => state.settings.weightFormat);
   const totals = [
     { label: 'Base Weight', grams: summary.base },
     { label: 'Consumable', grams: summary.consumable },
@@ -26,7 +29,7 @@ export function WeightSummaryCard({ summary }: { summary: WeightSummary }) {
           {totals.map(({ label, grams }) => (
             <View key={label} style={styles.row}>
               <Text style={styles.label}>{label}</Text>
-              <Text style={styles.figure}>{formatGramsAndKg(grams)}</Text>
+              <Text style={styles.figure}>{formatGramsAndKg(grams, format)}</Text>
             </View>
           ))}
         </View>
@@ -36,7 +39,7 @@ export function WeightSummaryCard({ summary }: { summary: WeightSummary }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   card: {
     flex: 1,
     overflow: 'hidden',
@@ -76,4 +79,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.accent,
   },
-});
+}));

@@ -5,6 +5,8 @@ import { GEAR_CATEGORIES } from '@/constants/gear';
 import { categoryColors } from '@/theme/colors';
 import type { GearItem } from '@/types';
 
+jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn() }));
+
 const item: GearItem = {
   id: 1,
   name: 'Tent',

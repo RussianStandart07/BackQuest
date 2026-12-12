@@ -1,8 +1,9 @@
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
+import { createThemedStyles } from '@/theme/useTheme';
 
-import { colors } from '@/theme/colors';
 
 export function SectionHeader({ title }: { title: string }) {
+  const { styles } = useStyles();
   return (
     <Text accessibilityRole="header" style={styles.title}>
       {title}
@@ -10,7 +11,7 @@ export function SectionHeader({ title }: { title: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   title: {
     fontSize: 14,
     fontWeight: '700',
@@ -18,4 +19,4 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: colors.textMuted,
   },
-});
+}));

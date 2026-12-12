@@ -1,7 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
 import { EmptyState } from '@/components/common/EmptyState';
 import { FilterChips, type FilterChip } from '@/components/common/FilterChips';
@@ -14,8 +14,8 @@ import { JournalCard } from '@/components/journal/JournalCard';
 import { entryPlace } from '@/data/sidequests';
 import { useJournalStore } from '@/store/journalStore';
 import { usePackStore } from '@/store/packStore';
-import { colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
+import { createThemedStyles } from '@/theme/useTheme';
 import type { RootStackParamList } from '@/types';
 import { filterJournal, type JournalFilters, type JournalKind } from '@/utils/journalFilter';
 
@@ -30,6 +30,7 @@ const KIND_CHIPS: FilterChip<JournalKind>[] = [
 const ANY = '';
 
 export function JournalScreen() {
+  const { styles } = useStyles();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const entries = useJournalStore((state) => state.entries);
   const packs = usePackStore((state) => state.packs);
@@ -67,7 +68,10 @@ export function JournalScreen() {
 
   return (
     <Screen withTabBar>
-      <PillHeader title="Journal" />
+      <PillHeader
+        title="Journal"
+        onSettings={() => navigation.navigate('Settings')}
+      />
       {entries.length === 0 ? (
         <EmptyState
           icon="book-open-variant"
@@ -135,7 +139,7 @@ export function JournalScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   filters: {
     gap: spacing.sm,
     paddingTop: spacing.md,
@@ -156,4 +160,4 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
     paddingBottom: spacing.md,
   },
-});
+}));

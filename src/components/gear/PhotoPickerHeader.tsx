@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 
 interface PhotoPickerHeaderProps {
   /** Photo to show, or null for the placeholder. */
@@ -25,6 +25,7 @@ export function PhotoPickerHeader({
   onGallery,
   onRemove,
 }: PhotoPickerHeaderProps) {
+  const { styles, colors } = useStyles();
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const buttonLabel = uri ? 'Change photo' : 'Add photo';
@@ -48,7 +49,7 @@ export function PhotoPickerHeader({
         <MaterialCommunityIcons name="image-outline" size={64} color={colors.textMuted} />
       )}
       <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={styles.change}>
-        <MaterialCommunityIcons name="camera-outline" size={20} color={colors.background} />
+        <MaterialCommunityIcons name="camera-outline" size={20} color={colors.onOverlay} />
         <Text style={styles.changeLabel}>{buttonLabel}</Text>
       </Pressable>
 
@@ -86,7 +87,7 @@ export function PhotoPickerHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   area: {
     height: 220,
     alignItems: 'center',
@@ -112,7 +113,7 @@ const styles = StyleSheet.create({
   },
   changeLabel: {
     ...typography.button,
-    color: colors.background,
+    color: colors.onOverlay,
   },
   backdrop: {
     flex: 1,
@@ -139,4 +140,4 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.text,
   },
-});
+}));

@@ -8,13 +8,12 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { PillHeader } from '@/components/common/PillHeader';
 import { Screen } from '@/components/common/Screen';
 import { SectionHeader } from '@/components/common/SectionHeader';
-import { ERROR_COLOR } from '@/components/common/TextField';
 import { formatCoords } from '@/components/journal/JournalCard';
 import { photoUri } from '@/services/imageService';
 import { useJournalStore } from '@/store/journalStore';
-import { colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 import type { RootStackParamList } from '@/types';
 import { formatJournalDate } from '@/utils/date';
 
@@ -22,6 +21,7 @@ export function JournalDetailScreen({
   navigation,
   route,
 }: NativeStackScreenProps<RootStackParamList, 'JournalDetail'>) {
+  const { styles, colors } = useStyles();
   const { entryId } = route.params;
   const entry = useJournalStore((state) => state.entries.find((item) => item.id === entryId));
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -137,7 +137,7 @@ export function JournalDetailScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   content: {
     gap: spacing.md,
     paddingTop: spacing.lg,
@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
   },
   message: {
     ...typography.body,
-    color: ERROR_COLOR,
+    color: colors.error,
     textAlign: 'center',
   },
-});
+}));

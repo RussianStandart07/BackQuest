@@ -1,10 +1,9 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 
-import { ERROR_COLOR } from './TextField';
 
 interface ConfirmDialogProps {
   visible: boolean;
@@ -25,6 +24,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const { styles } = useStyles();
   return (
     <Modal
       visible={visible}
@@ -55,7 +55,7 @@ export function ConfirmDialog({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   center: {
     flex: 1,
     justifyContent: 'center',
@@ -99,6 +99,6 @@ const styles = StyleSheet.create({
     color: colors.accent,
   },
   destructive: {
-    color: ERROR_COLOR,
+    color: colors.error,
   },
-});
+}));

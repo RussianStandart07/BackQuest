@@ -62,3 +62,20 @@ describe('formatValueLine', () => {
     );
   });
 });
+
+describe('currencies', () => {
+  it.each([
+    ['EUR', '€1,249.90'],
+    ['USD', '$1,249.90'],
+    ['GBP', '£1,249.90'],
+    ['CZK', '1,249.90 Kč'],
+  ] as const)('formats a price in %s without converting it', (currency, text) => {
+    expect(formatPrice(1249.9, currency)).toBe(text);
+  });
+
+  it('uses the currency in the value line', () => {
+    expect(formatValueLine('Gear value', { total: 100, pricedCount: 1 }, 3, 'CZK')).toBe(
+      'Gear value 100.00 Kč · 1 of 3 priced',
+    );
+  });
+});

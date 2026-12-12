@@ -1,5 +1,11 @@
 import type { GearCategory, GearItem, PackItem, WeightClass } from '@/types';
-import { formatPackKg, summarizePack, validatePackInput } from '@/utils/packSummary';
+import {
+  formatPackKg,
+  formatPackWeight,
+  sortPacks,
+  summarizePack,
+  validatePackInput,
+} from '@/utils/packSummary';
 
 const gear = (
   id: number,
@@ -163,5 +169,39 @@ describe('validatePackInput', () => {
       ok: false,
       errors: { name: expect.any(String), description: expect.any(String) },
     });
+  });
+});
+
+describe('pack ordering', () => {
+  const entry = (id: number, name: string, plannedGrams: number, createdAt: string) => ({
+    pack: { id, name, description: null, createdAt, updatedAt: createdAt },
+    summary: { plannedGrams },
+  });
+  const entries = [
+    entry(1, 'zimná', 500, '2026-01-02T00:00:00.000Z'),
+    entry(2, 'Álpy', 900, '2026-01-01T00:00:00.000Z'),
+    entry(3, 'beskydy', 100, '2026-01-03T00:00:00.000Z'),
+    entry(4, 'alpy', 900, '2026-01-03T00:00:00.000Z'),
+  ];
+
+  it.each([
+    // "Álpy" and "alpy" are equal without case and diacritics, so the id decides.
+    ['alphabetical', [2, 4, 3, 1]],
+    ['heaviest', [2, 4, 1, 3]],
+    ['lightest', [3, 1, 2, 4]],
+    ['newest', [3, 4, 1, 2]],
+  ] as const)('orders %s with ties by id', (order, ids) => {
+    expect(sortPacks(entries, order).map(({ pack }) => pack.id)).toEqual(ids);
+    expect(entries.map(({ pack }) => pack.id)).toEqual([1, 2, 3, 4]);
+  });
+});
+
+describe('formatPackWeight', () => {
+  it.each([
+    ['metric', '9.57', 'kg'],
+    ['grams', '9,570', 'g'],
+    ['imperial', '21 lb 1.6 oz', ''],
+  ] as const)('splits the %s figure from its unit', (format, value, unit) => {
+    expect(formatPackWeight(9570, format)).toEqual({ value, unit });
   });
 });

@@ -1,9 +1,12 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 
-import { categoryColors, colors } from '@/theme/colors';
+import { photoUri } from '@/services/imageService';
+import { useSettingsStore } from '@/store/settingsStore';
+import { categoryColors, onCategory } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 import type { GearItem } from '@/types';
 import { formatPrice } from '@/utils/price';
 import { formatItemWeight } from '@/utils/weight';
@@ -14,12 +17,50 @@ interface GearListItemProps {
 }
 
 export const GearListItem = memo(function GearListItem({ item, onPress }: GearListItemProps) {
+  const { styles } = useStyles();
+  const format = useSettingsStore((state) => state.settings.weightFormat);
+  const currency = useSettingsStore((state) => state.settings.currency);
+  const view = useSettingsStore((state) => state.settings.gearView);
+  const weight = formatItemWeight(item.weightGrams, format);
+  const price = item.price === null ? null : formatPrice(item.price, currency);
+  const accent = { borderLeftColor: categoryColors[item.category] };
+
+  if (view === 'compact') {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        // The category is only shown as a color, so it is spoken here.
+        accessibilityLabel={[item.name, item.category, weight, price].filter(Boolean).join(', ')}
+        onPress={() => onPress(item.id)}
+        style={[styles.row, accent]}
+      >
+        <View
+          testID="category-color"
+          style={[styles.dot, { backgroundColor: categoryColors[item.category] }]}
+        />
+        <Text numberOfLines={1} style={styles.compactName}>
+          {item.name}
+        </Text>
+        <Text style={styles.weight}>{weight}</Text>
+        {price ? <Text style={styles.price}>{price}</Text> : null}
+      </Pressable>
+    );
+  }
+
   return (
     <Pressable
       accessibilityRole="button"
       onPress={() => onPress(item.id)}
-      style={[styles.card, { borderLeftColor: categoryColors[item.category] }]}
+      style={[styles.card, accent]}
     >
+      {item.photoPath ? (
+        <Image
+          testID="gear-thumbnail"
+          source={{ uri: photoUri(item.photoPath) }}
+          resizeMethod="resize"
+          style={styles.thumbnail}
+        />
+      ) : null}
       <View style={styles.info}>
         <Text numberOfLines={2} style={styles.name}>
           {item.name}
@@ -35,16 +76,21 @@ export const GearListItem = memo(function GearListItem({ item, onPress }: GearLi
         >
           <Text style={styles.category}>{item.category}</Text>
         </View>
+        {item.notes ? (
+          <Text numberOfLines={1} style={styles.price}>
+            {item.notes}
+          </Text>
+        ) : null}
       </View>
       <View style={styles.figures}>
-        <Text style={styles.weight}>{formatItemWeight(item.weightGrams)}</Text>
-        {item.price !== null ? <Text style={styles.price}>{formatPrice(item.price)}</Text> : null}
+        <Text style={styles.weight}>{weight}</Text>
+        {price ? <Text style={styles.price}>{price}</Text> : null}
       </View>
     </Pressable>
   );
 });
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -56,6 +102,33 @@ const styles = StyleSheet.create({
     backgroundColor: colors.itemCard,
     elevation: 2,
   },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 48,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    borderLeftWidth: 6,
+    backgroundColor: colors.itemCard,
+  },
+  dot: {
+    width: 12,
+    height: 12,
+    borderRadius: radius.full,
+  },
+  compactName: {
+    ...typography.button,
+    flex: 1,
+    color: colors.text,
+  },
+  thumbnail: {
+    width: 64,
+    height: 64,
+    borderRadius: radius.md,
+    backgroundColor: colors.field,
+  },
   pill: {
     alignSelf: 'flex-start',
     paddingHorizontal: spacing.sm,
@@ -65,7 +138,7 @@ const styles = StyleSheet.create({
   category: {
     fontSize: 12,
     fontWeight: '600',
-    color: colors.text,
+    color: onCategory,
   },
   info: {
     flex: 1,
@@ -92,4 +165,4 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.text,
   },
-});
+}));

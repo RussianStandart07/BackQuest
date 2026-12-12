@@ -1,11 +1,11 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { memo } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 
 import { photoUri } from '@/services/imageService';
-import { colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 import type { Coords, JournalEntry } from '@/types';
 import { formatJournalDate } from '@/utils/date';
 
@@ -21,6 +21,7 @@ interface JournalCardProps {
 }
 
 export const JournalCard = memo(function JournalCard({ entry, onPress, onEdit }: JournalCardProps) {
+  const { styles, colors } = useStyles();
   const { latitude, longitude, photoPath } = entry;
 
   return (
@@ -62,7 +63,7 @@ export const JournalCard = memo(function JournalCard({ entry, onPress, onEdit }:
   );
 });
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -106,4 +107,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
   },
-});
+}));

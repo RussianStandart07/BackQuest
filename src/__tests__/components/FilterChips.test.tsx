@@ -3,6 +3,8 @@ import { useState } from 'react';
 
 import { FilterChips } from '@/components/common/FilterChips';
 
+jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn() }));
+
 const chips = [{ value: 'All' }, { value: 'Cooking', color: '#E8B58F' }];
 
 function Harness() {

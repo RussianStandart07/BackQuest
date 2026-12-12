@@ -1,45 +1,61 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 
 interface PillHeaderProps {
   title: string;
   /** Pushed screens pass this to show a back arrow instead of the tent icon. */
   onBack?: () => void;
+  /** Tab screens pass this to show the "Settings" pill on the left. */
+  onSettings?: () => void;
   /** Content of the optional right pill. Without it there is no right pill. */
   actions?: ReactNode;
 }
 
-export function PillHeader({ title, onBack, actions }: PillHeaderProps) {
+export function PillHeader({ title, onBack, onSettings, actions }: PillHeaderProps) {
+  const { styles, colors } = useStyles();
   return (
     <View style={styles.row}>
-      <View style={[styles.pill, styles.titlePill]}>
-        {onBack ? (
+      <View style={styles.leading}>
+        {onSettings ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Go back"
-            hitSlop={spacing.md}
-            onPress={onBack}
+            accessibilityLabel="Settings"
+            hitSlop={spacing.sm}
+            onPress={onSettings}
+            style={[styles.pill, styles.settingsPill]}
           >
-            <MaterialCommunityIcons name="arrow-left" size={28} color={colors.text} />
+            <MaterialCommunityIcons name="dots-vertical" size={28} color={colors.text} />
           </Pressable>
-        ) : (
-          <MaterialCommunityIcons name="tent" size={28} color={colors.text} />
-        )}
-        <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
-          {title}
-        </Text>
+        ) : null}
+        <View style={[styles.pill, styles.titlePill]}>
+          {onBack ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              hitSlop={spacing.md}
+              onPress={onBack}
+            >
+              <MaterialCommunityIcons name="arrow-left" size={28} color={colors.text} />
+            </Pressable>
+          ) : (
+            <MaterialCommunityIcons name="tent" size={28} color={colors.text} />
+          )}
+          <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
+            {title}
+          </Text>
+        </View>
       </View>
       {actions ? <View style={styles.pill}>{actions}</View> : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -55,6 +71,16 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     backgroundColor: colors.headerPill,
   },
+  leading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    gap: spacing.sm,
+  },
+  settingsPill: {
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+  },
   titlePill: {
     flexShrink: 1,
   },
@@ -63,4 +89,4 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     color: colors.text,
   },
-});
+}));

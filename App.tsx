@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorState } from '@/components/common/ErrorState';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { bootstrap } from '@/store/bootstrap';
+import { useTheme } from '@/theme/useTheme';
 
 // Must run at module level, before the first render hides the splash screen.
 SplashScreen.preventAutoHideAsync();
@@ -14,6 +15,7 @@ type Status = 'loading' | 'ready' | 'error';
 
 export default function App() {
   const [status, setStatus] = useState<Status>('loading');
+  const { dark } = useTheme();
 
   const load = useCallback(() => {
     bootstrap().then(
@@ -47,7 +49,7 @@ export default function App() {
       ) : (
         <ErrorState message="BackQuest could not open its local data." onRetry={retry} />
       )}
-      <StatusBar style="dark" />
+      <StatusBar style={dark ? 'light' : 'dark'} />
     </SafeAreaProvider>
   );
 }

@@ -1,20 +1,23 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
+import { useSettingsStore } from '@/store/settingsStore';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 import type { PackSummary } from '@/types';
 import { formatGrams } from '@/utils/weight';
 
 /** Packed count and weight against the plan; the bar shows the share of the weight. */
 export function PackProgressBar({ summary }: { summary: PackSummary }) {
+  const { styles } = useStyles();
+  const format = useSettingsStore((state) => state.settings.weightFormat);
   const { packedCount, totalCount, packedGrams, plannedGrams } = summary;
   const percent = plannedGrams > 0 ? Math.round((packedGrams / plannedGrams) * 100) : 0;
 
   return (
     <View style={styles.container}>
       <Text accessibilityLiveRegion="polite" style={styles.label}>
-        {`Packed ${packedCount}/${totalCount} · ${formatGrams(packedGrams)} / ${formatGrams(plannedGrams)}`}
+        {`Packed ${packedCount}/${totalCount} · ${formatGrams(packedGrams, format)} / ${formatGrams(plannedGrams, format)}`}
       </Text>
       <View
         accessible
@@ -28,7 +31,7 @@ export function PackProgressBar({ summary }: { summary: PackSummary }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   container: {
     gap: spacing.sm,
   },
@@ -47,4 +50,4 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     backgroundColor: colors.primary,
   },
-});
+}));

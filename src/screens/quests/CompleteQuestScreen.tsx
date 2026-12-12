@@ -1,14 +1,14 @@
 import { StackActions } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, Text, View } from 'react-native';
 
 import { Button } from '@/components/common/Button';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PillHeader } from '@/components/common/PillHeader';
 import { Screen } from '@/components/common/Screen';
-import { ERROR_COLOR, TextField } from '@/components/common/TextField';
+import { TextField } from '@/components/common/TextField';
 import { PhotoPickerHeader } from '@/components/gear/PhotoPickerHeader';
 import { formatCoords } from '@/components/journal/JournalCard';
 import { PackPicker } from '@/components/journal/PackPicker';
@@ -19,9 +19,9 @@ import { pickFromCamera, pickFromGallery, recoverPendingPhoto } from '@/services
 import { getCoordsOrNull } from '@/services/locationService';
 import { useJournalStore } from '@/store/journalStore';
 import { useQuestStore } from '@/store/questStore';
-import { colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 import type { Coords, RootStackParamList } from '@/types';
 
 /** `undefined` while the position is still being looked up. */
@@ -35,6 +35,7 @@ export function CompleteQuestScreen({
   navigation,
   route,
 }: NativeStackScreenProps<RootStackParamList, 'CompleteQuest'>) {
+  const { styles } = useStyles();
   const { sidequestId } = route.params;
   // Looked up once: completing clears the active quest, which must not blank the screen.
   const [quest] = useState(() =>
@@ -197,7 +198,7 @@ export function CompleteQuestScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   flex: {
     flex: 1,
   },
@@ -226,7 +227,7 @@ const styles = StyleSheet.create({
   },
   message: {
     ...typography.body,
-    color: ERROR_COLOR,
+    color: colors.error,
     textAlign: 'center',
   },
-});
+}));

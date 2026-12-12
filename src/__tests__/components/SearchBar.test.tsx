@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { SearchBar } from '@/components/common/SearchBar';
 
+jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn() }));
 // The icon font cannot be loaded in Jest.
 jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => 'Icon');
 

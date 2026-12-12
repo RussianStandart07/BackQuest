@@ -1,22 +1,22 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, Text } from 'react-native';
 
 import { Button } from '@/components/common/Button';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PillHeader } from '@/components/common/PillHeader';
 import { Screen } from '@/components/common/Screen';
-import { ERROR_COLOR } from '@/components/common/TextField';
 import { QuestCard } from '@/components/quests/QuestCard';
 import { useActiveSidequest, useQuestStore } from '@/store/questStore';
-import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 import type { RootStackParamList } from '@/types';
 
 export function SidequestsScreen() {
+  const { styles } = useStyles();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const candidate = useQuestStore((state) => state.candidate);
   const isActive = useQuestStore((state) => state.active !== null);
@@ -83,7 +83,10 @@ export function SidequestsScreen() {
 
   return (
     <Screen withTabBar>
-      <PillHeader title="Sidequests" />
+      <PillHeader
+        title="Sidequests"
+        onSettings={() => navigation.navigate('Settings')}
+      />
       <ScrollView
         // A new quest starts at the top of the card.
         key={candidate?.id ?? 'none'}
@@ -114,7 +117,7 @@ export function SidequestsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   content: {
     flexGrow: 1,
     gap: spacing.md,
@@ -131,7 +134,7 @@ const styles = StyleSheet.create({
   },
   error: {
     ...typography.body,
-    color: ERROR_COLOR,
+    color: colors.error,
     textAlign: 'center',
   },
-});
+}));

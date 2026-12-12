@@ -2,9 +2,9 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 
 interface OptionPickerProps<T extends string> {
   label: string;
@@ -23,6 +23,7 @@ export function OptionPicker<T extends string>({
   onChange,
   format = (option) => option,
 }: OptionPickerProps<T>) {
+  const { styles, colors } = useStyles();
   const [open, setOpen] = useState(false);
 
   return (
@@ -84,7 +85,7 @@ export function OptionPicker<T extends string>({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   field: {
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
@@ -139,4 +140,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
   },
-});
+}));

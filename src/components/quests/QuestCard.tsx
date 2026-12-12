@@ -1,15 +1,16 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ComponentProps } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 import type { Sidequest } from '@/types';
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 export function QuestCard({ quest }: { quest: Sidequest }) {
+  const { styles, colors } = useStyles();
   // Deterministic thousands separator, as for weights.
   const elevation = String(quest.elevationM).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const details: { icon: IconName; text: string }[] = [
@@ -42,7 +43,7 @@ export function QuestCard({ quest }: { quest: Sidequest }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   card: {
     gap: spacing.md,
     padding: spacing.lg,
@@ -82,4 +83,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.textMuted,
   },
-});
+}));

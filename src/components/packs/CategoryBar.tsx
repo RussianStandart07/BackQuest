@@ -1,16 +1,20 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
+import { useSettingsStore } from '@/store/settingsStore';
 import { categoryColors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
+import { createThemedStyles } from '@/theme/useTheme';
 import type { CategorySegment } from '@/types';
 import { formatGramsAndKg } from '@/utils/weight';
 
 /** Horizontal bar split by the weight of each category; nothing for a pack without weight. */
 export function CategoryBar({ segments }: { segments: CategorySegment[] }) {
+  const { styles } = useStyles();
+  const format = useSettingsStore((state) => state.settings.weightFormat);
   if (segments.length === 0) return null;
 
   const description = segments
-    .map(({ category, grams }) => `${category} ${formatGramsAndKg(grams)}`)
+    .map(({ category, grams }) => `${category} ${formatGramsAndKg(grams, format)}`)
     .join(', ');
 
   return (
@@ -26,7 +30,7 @@ export function CategoryBar({ segments }: { segments: CategorySegment[] }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   bar: {
     flexDirection: 'row',
     gap: spacing.xs,
@@ -38,4 +42,4 @@ const styles = StyleSheet.create({
     // Keeps a very light category visible.
     minWidth: 4,
   },
-});
+}));

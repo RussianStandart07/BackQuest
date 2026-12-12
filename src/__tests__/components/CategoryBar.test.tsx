@@ -4,6 +4,8 @@ import { CategoryBar } from '@/components/packs/CategoryBar';
 import { GEAR_CATEGORIES } from '@/constants/gear';
 import { categoryColors } from '@/theme/colors';
 
+jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn() }));
+
 describe('CategoryBar', () => {
   it('gives each of the seven categories a segment in its own color', async () => {
     expect(GEAR_CATEGORIES).toHaveLength(7);

@@ -1,11 +1,11 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useState, type ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
 import { radius, spacing, TAB_BAR_HEIGHT, TAB_BAR_MARGIN } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 import type { TabParamList } from '@/types';
 
 import { QuickAddMenu } from './QuickAddMenu';
@@ -23,6 +23,7 @@ const TABS: Record<keyof TabParamList, { label: string; icon: IconName }> = {
 const TABS_BEFORE_ADD = 2;
 
 export function FloatingTabBar({ state, navigation, insets }: BottomTabBarProps) {
+  const { styles, colors } = useStyles();
   const [menuOpen, setMenuOpen] = useState(false);
   const bottom = insets.bottom + TAB_BAR_MARGIN;
 
@@ -64,7 +65,7 @@ export function FloatingTabBar({ state, navigation, insets }: BottomTabBarProps)
         onPress={() => setMenuOpen(true)}
         style={styles.addButton}
       >
-        <MaterialCommunityIcons name="plus" size={32} color={colors.tabBar} />
+        <MaterialCommunityIcons name="plus" size={32} color={colors.addIcon} />
       </Pressable>
     </View>,
   );
@@ -81,7 +82,7 @@ export function FloatingTabBar({ state, navigation, insets }: BottomTabBarProps)
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   bar: {
     position: 'absolute',
     left: spacing.lg,
@@ -119,6 +120,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.full,
-    backgroundColor: colors.background,
+    backgroundColor: colors.addButton,
   },
-});
+}));

@@ -3,6 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { JournalCard } from '@/components/journal/JournalCard';
 import type { JournalEntry } from '@/types';
 
+jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn() }));
+
 // imageService imports these native modules.
 jest.mock('expo-file-system', () => ({}));
 jest.mock('expo-image-picker', () => ({}));

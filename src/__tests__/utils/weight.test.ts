@@ -112,3 +112,31 @@ describe('countByCategory', () => {
     });
   });
 });
+
+describe('weight formats', () => {
+  it.each([
+    ['metric', '2,350 g', '2,350 g (2.35 kg)', '2.35 kg'],
+    ['grams', '2,350 g', '2,350 g', '2,350 g'],
+    ['imperial', '5 lb 2.9 oz', '5 lb 2.9 oz', '5 lb 2.9 oz'],
+  ] as const)('formats 2,350 g as %s', (format, grams, total, item) => {
+    expect(formatGrams(2350, format)).toBe(grams);
+    expect(formatGramsAndKg(2350, format)).toBe(total);
+    expect(formatItemWeight(2350, format)).toBe(item);
+  });
+
+  it.each([
+    [0, '0.0 oz'],
+    [1, '0.0 oz'],
+    [349, '12.3 oz'],
+    [452, '15.9 oz'],
+    // 15.98 oz rounds to 16.0, which is one pound.
+    [453, '1 lb 0.0 oz'],
+    [454, '1 lb 0.0 oz'],
+    [1006, '2 lb 3.5 oz'],
+    // 31.98 oz carries into the second pound.
+    [906.6, '2 lb 0.0 oz'],
+    [1_000_000, '2,204 lb 10.0 oz'],
+  ])('formats %p g in pounds and ounces as %p', (grams, text) => {
+    expect(formatItemWeight(grams, 'imperial')).toBe(text);
+  });
+});

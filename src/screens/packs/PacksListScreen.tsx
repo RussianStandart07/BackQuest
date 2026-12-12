@@ -1,7 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
 import { EmptyState } from '@/components/common/EmptyState';
 import { NoMatches } from '@/components/common/NoMatches';
@@ -11,10 +11,12 @@ import { SearchBar } from '@/components/common/SearchBar';
 import { PackCard } from '@/components/packs/PackCard';
 import { usePackSummaries } from '@/store/packSelectors';
 import { spacing } from '@/theme/spacing';
+import { createThemedStyles } from '@/theme/useTheme';
 import type { RootStackParamList } from '@/types';
 import { filterPacks } from '@/utils/search';
 
 export function PacksListScreen() {
+  const { styles } = useStyles();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const packs = usePackSummaries();
   const [query, setQuery] = useState('');
@@ -27,7 +29,10 @@ export function PacksListScreen() {
 
   return (
     <Screen withTabBar>
-      <PillHeader title="My Packs" />
+      <PillHeader
+        title="My Packs"
+        onSettings={() => navigation.navigate('Settings')}
+      />
       {packs.length === 0 ? (
         <EmptyState
           icon="bag-personal"
@@ -56,7 +61,7 @@ export function PacksListScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   search: {
     paddingTop: spacing.md,
   },
@@ -65,4 +70,4 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
     paddingBottom: spacing.md,
   },
-});
+}));

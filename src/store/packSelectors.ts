@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 
 import type { Pack, PackSummary } from '@/types';
-import { summarizePack } from '@/utils/packSummary';
+import { sortPacks, summarizePack } from '@/utils/packSummary';
 
 import { useGearStore } from './gearStore';
 import { usePackStore } from './packStore';
+import { useSettingsStore } from './settingsStore';
 
 /** The checklist and totals of one pack; current after any gear or membership change. */
 export function usePackLoadout(packId: number): PackSummary {
@@ -20,20 +21,24 @@ export function usePackLoadout(packId: number): PackSummary {
   );
 }
 
-/** Every pack with its totals, in the order of the store (oldest first). */
+/** Every pack with its totals, in the order chosen in the settings. */
 export function usePackSummaries(): { pack: Pack; summary: PackSummary }[] {
   const packs = usePackStore((state) => state.packs);
   const rows = usePackStore((state) => state.rows);
   const items = useGearStore((state) => state.items);
+  const order = useSettingsStore((state) => state.settings.packOrder);
   return useMemo(
     () =>
-      packs.map((pack) => ({
-        pack,
-        summary: summarizePack(
-          rows.filter((row) => row.packId === pack.id),
-          items,
-        ),
-      })),
-    [packs, rows, items],
+      sortPacks(
+        packs.map((pack) => ({
+          pack,
+          summary: summarizePack(
+            rows.filter((row) => row.packId === pack.id),
+            items,
+          ),
+        })),
+        order,
+      ),
+    [packs, rows, items, order],
   );
 }

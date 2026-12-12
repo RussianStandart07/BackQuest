@@ -1,5 +1,5 @@
 import { GEAR_CATEGORIES } from '@/constants/gear';
-import type { GearCategory, GearItem, WeightClass, WeightSummary } from '@/types';
+import type { GearCategory, GearItem, WeightClass, WeightFormat, WeightSummary } from '@/types';
 
 function emptyByCategory(): WeightSummary['byCategory'] {
   return Object.fromEntries(
@@ -37,8 +37,21 @@ function groupThousands(value: number): string {
   return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
-export function formatGrams(grams: number): string {
-  return `${groupThousands(grams)} g`;
+const GRAMS_PER_OUNCE = 28.349523125;
+const OUNCES_PER_POUND = 16;
+
+/** "2 lb 3.5 oz", or "12.3 oz" under one pound. */
+function formatImperial(grams: number): string {
+  // Rounded as a whole number of tenths of an ounce first, so that 16.0 oz carries into a pound.
+  const tenths = Math.round((grams / GRAMS_PER_OUNCE) * 10);
+  const pounds = Math.floor(tenths / (OUNCES_PER_POUND * 10));
+  const ounces = `${((tenths - pounds * OUNCES_PER_POUND * 10) / 10).toFixed(1)} oz`;
+  return pounds === 0 ? ounces : `${groupThousands(pounds)} lb ${ounces}`;
+}
+
+/** Grams, e.g. "2,350 g"; pounds and ounces in the imperial format. */
+export function formatGrams(grams: number, format: WeightFormat = 'metric'): string {
+  return format === 'imperial' ? formatImperial(grams) : `${groupThousands(grams)} g`;
 }
 
 // Rounds on whole decagrams so that halves (e.g. 1,005 g) round up reliably.
@@ -46,13 +59,16 @@ function formatKg(grams: number): string {
   return `${(Math.round(grams / 10) / 100).toFixed(2)} kg`;
 }
 
-export function formatGramsAndKg(grams: number): string {
-  return `${formatGrams(grams)} (${formatKg(grams)})`;
+/** A total: "2,350 g (2.35 kg)" in the metric format. */
+export function formatGramsAndKg(grams: number, format: WeightFormat = 'metric'): string {
+  return format === 'metric'
+    ? `${formatGrams(grams)} (${formatKg(grams)})`
+    : formatGrams(grams, format);
 }
 
-/** Weight of a single item: grams below 1 kg, kilograms from 1 kg. */
-export function formatItemWeight(grams: number): string {
-  return grams < 1000 ? formatGrams(grams) : formatKg(grams);
+/** Weight of a single item: in the metric format grams below 1 kg, kilograms from 1 kg. */
+export function formatItemWeight(grams: number, format: WeightFormat = 'metric'): string {
+  return format === 'metric' && grams >= 1000 ? formatKg(grams) : formatGrams(grams, format);
 }
 
 /** Number of items per category; every category is present. */

@@ -4,9 +4,11 @@ import { useGearStore } from './gearStore';
 import { useJournalStore } from './journalStore';
 import { usePackStore } from './packStore';
 import { useQuestStore } from './questStore';
+import { useSettingsStore } from './settingsStore';
 
-/** Loads every store from the database. */
+/** Loads every store from the database; settings first, as they decide how the rest looks. */
 async function hydrateAll(): Promise<void> {
+  await useSettingsStore.getState().hydrate();
   await useGearStore.getState().hydrate();
   await usePackStore.getState().hydrate();
   await useQuestStore.getState().hydrate();

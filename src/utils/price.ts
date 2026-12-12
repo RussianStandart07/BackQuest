@@ -1,5 +1,6 @@
 import { MAX_PRICE } from '@/constants/limits';
-import type { PriceTotal } from '@/types';
+import { CURRENCY_SYMBOLS } from '@/constants/settings';
+import type { Currency, PriceTotal } from '@/types';
 
 /**
  * Parses a price in EUR with up to 2 decimals after "." or ",". Returns null for a blank field
@@ -13,10 +14,12 @@ export function parsePriceInput(text: string): number | null | undefined {
   return value <= MAX_PRICE ? value : undefined;
 }
 
-/** For example "€1,249.90". */
-export function formatPrice(value: number): string {
+/** For example "€1,249.90" or "1,249.90 Kč". The number is not converted. */
+export function formatPrice(value: number, currency: Currency = 'EUR'): string {
   const [whole, cents] = value.toFixed(2).split('.');
-  return `€${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${cents}`;
+  const amount = `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${cents}`;
+  const symbol = CURRENCY_SYMBOLS[currency];
+  return currency === 'CZK' ? `${amount} ${symbol}` : `${symbol}${amount}`;
 }
 
 /** Adds up the priced items. Summing whole cents avoids floating-point drift. */
@@ -39,8 +42,9 @@ export function formatValueLine(
   label: string,
   { total, pricedCount }: PriceTotal,
   itemCount: number,
+  currency: Currency = 'EUR',
 ): string | null {
   if (pricedCount === 0) return null;
-  const line = `${label} ${formatPrice(total)}`;
+  const line = `${label} ${formatPrice(total, currency)}`;
   return pricedCount < itemCount ? `${line} · ${pricedCount} of ${itemCount} priced` : line;
 }

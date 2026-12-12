@@ -1,14 +1,16 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { GEAR_CATEGORIES } from '@/constants/gear';
-import { categoryColors, colors } from '@/theme/colors';
+import { categoryColors, categoryTrack, onCategory } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 import type { GearItem } from '@/types';
 import { countByCategory } from '@/utils/weight';
 
 /** Item count per category as horizontal bars; the largest count fills the whole width. */
 export function CategorySummaryCard({ items }: { items: GearItem[] }) {
+  const { styles } = useStyles();
   const counts = countByCategory(items);
   const max = Math.max(1, ...Object.values(counts));
   const categories = [...GEAR_CATEGORIES].sort((a, b) => counts[b] - counts[a]);
@@ -44,7 +46,7 @@ export function CategorySummaryCard({ items }: { items: GearItem[] }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   card: {
     flex: 1,
     overflow: 'hidden',
@@ -71,7 +73,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     overflow: 'hidden',
     // White, so that the grey of "Other" stands out from the empty part.
-    backgroundColor: colors.background,
+    backgroundColor: categoryTrack,
   },
   fill: {
     position: 'absolute',
@@ -82,10 +84,10 @@ const styles = StyleSheet.create({
   },
   name: {
     ...typography.body,
-    color: colors.text,
+    color: onCategory,
   },
   count: {
     ...typography.button,
-    color: colors.text,
+    color: onCategory,
   },
-});
+}));

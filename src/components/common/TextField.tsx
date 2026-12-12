@@ -1,19 +1,17 @@
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Text, TextInput, View, type TextInputProps } from 'react-native';
 
-import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 
 interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   label: string;
   error?: string;
 }
 
-/** Error and destructive-action color (the section 5.1 palette has none). */
-export const ERROR_COLOR = '#B3261E';
-
 /** One labelled row of a form section; the section draws the surrounding card. */
 export function TextField({ label, error, multiline, ...input }: TextFieldProps) {
+  const { styles, colors } = useStyles();
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -33,7 +31,7 @@ export function TextField({ label, error, multiline, ...input }: TextFieldProps)
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   field: {
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
@@ -56,6 +54,6 @@ const styles = StyleSheet.create({
   },
   error: {
     fontSize: 13,
-    color: ERROR_COLOR,
+    color: colors.error,
   },
-});
+}));

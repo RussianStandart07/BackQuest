@@ -3,9 +3,9 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import { createThemedStyles } from '@/theme/useTheme';
 import type { RootStackParamList } from '@/types';
 
 interface QuickAddMenuProps {
@@ -16,6 +16,7 @@ interface QuickAddMenuProps {
 }
 
 export function QuickAddMenu({ visible, bottomOffset, onClose }: QuickAddMenuProps) {
+  const { styles, colors } = useStyles();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   const entries = [
@@ -68,7 +69,7 @@ export function QuickAddMenu({ visible, bottomOffset, onClose }: QuickAddMenuPro
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   backdrop: {
     ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(21, 39, 43, 0.3)',
@@ -97,4 +98,4 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.text,
   },
-});
+}));

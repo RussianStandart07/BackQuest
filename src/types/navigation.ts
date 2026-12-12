@@ -7,6 +7,7 @@ export type RootStackParamList = {
   CompleteQuest: { sidequestId: string };
   JournalDetail: { entryId: number };
   JournalForm: { mode: 'create' } | { mode: 'edit'; entryId: number };
+  Settings: undefined;
 };
 export type TabParamList = {
   MyPacks: undefined; GearLocker: undefined; Sidequests: undefined; Journal: undefined;

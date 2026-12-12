@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors } from '@/theme/colors';
 import { spacing, TAB_BAR_HEIGHT, TAB_BAR_MARGIN } from '@/theme/spacing';
+import { createThemedStyles } from '@/theme/useTheme';
 
 interface ScreenProps {
   children: ReactNode;
@@ -12,6 +12,7 @@ interface ScreenProps {
 }
 
 export function Screen({ children, withTabBar = false }: ScreenProps) {
+  const { styles } = useStyles();
   const insets = useSafeAreaInsets();
   const tabBarSpace = withTabBar ? TAB_BAR_HEIGHT + TAB_BAR_MARGIN : 0;
 
@@ -32,9 +33,9 @@ export function Screen({ children, withTabBar = false }: ScreenProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
   },
-});
+}));

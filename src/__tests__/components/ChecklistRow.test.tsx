@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react-native';
 import { ChecklistRow } from '@/components/packs/ChecklistRow';
 import type { PackLoadoutRow } from '@/types';
 
+jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn() }));
 // The icon font cannot be loaded in Jest.
 jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => 'Icon');
 
