@@ -1,3 +1,5 @@
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 
@@ -12,8 +14,10 @@ import { useActiveSidequest, useQuestStore } from '@/store/questStore';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+import type { RootStackParamList } from '@/types';
 
 export function SidequestsScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const candidate = useQuestStore((state) => state.candidate);
   const isActive = useQuestStore((state) => state.active !== null);
   const lastError = useQuestStore((state) => state.lastError);
@@ -36,8 +40,13 @@ export function SidequestsScreen() {
           {activeQuest ? (
             <>
               <QuestCard quest={activeQuest} />
-              {/* Completing with a photo is not available yet. */}
-              <Button label="Complete" onPress={() => {}} disabled />
+              <Button
+                label="Complete"
+                onPress={() =>
+                  navigation.navigate('CompleteQuest', { sidequestId: activeQuest.id })
+                }
+                disabled={saving}
+              />
             </>
           ) : (
             <Text style={styles.body}>This quest is no longer available.</Text>

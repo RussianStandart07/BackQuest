@@ -2,9 +2,11 @@ import { DefaultTheme, NavigationContainer, type Theme } from '@react-navigation
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { GearFormScreen } from '@/screens/gear/GearFormScreen';
+import { JournalDetailScreen } from '@/screens/journal/JournalDetailScreen';
 import { PackDetailScreen } from '@/screens/packs/PackDetailScreen';
 import { PackFormScreen } from '@/screens/packs/PackFormScreen';
 import { SelectGearScreen } from '@/screens/packs/SelectGearScreen';
+import { CompleteQuestScreen } from '@/screens/quests/CompleteQuestScreen';
 import { colors } from '@/theme/colors';
 import type { RootStackParamList } from '@/types';
 
@@ -31,6 +33,8 @@ export function RootNavigator() {
         <Stack.Screen name="PackForm" component={PackFormScreen} />
         <Stack.Screen name="PackDetail" component={PackDetailScreen} />
         <Stack.Screen name="SelectGear" component={SelectGearScreen} />
+        <Stack.Screen name="CompleteQuest" component={CompleteQuestScreen} />
+        <Stack.Screen name="JournalDetail" component={JournalDetailScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
