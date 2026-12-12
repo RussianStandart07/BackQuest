@@ -30,15 +30,15 @@ Build an **offline-first Android MVP** of BackQuest (React Native + Expo SDK, Ty
 ### 1.2 In scope (maps 1:1 to SPEC §3)
 | Epic | Stories | Summary |
 |---|---|---|
-| Epic 1 – Gear Log | US 1.1, 1.2, 1.3 | Gear CRUD, weight totals by classification and category |
-| Epic 2 – Packing Checklist | US 2.1, 2.2 | Select gear for the active trip, check-off with live Packed vs Planned weight |
+| Epic 1 – Gear Locker | US 1.1, 1.2, 1.3 | Gear CRUD (with optional brand, notes, photo), weight totals by classification and category |
+| Epic 2 – My Packs | US 2.1, 2.2, 2.3 | Multiple packs: create, view, edit, switch, delete; select gear per pack; check off with live Packed vs Planned weight |
 | Epic 3 – Sidequests & Journal | US 3.1, 3.2, 3.3 | Random quest generator with reroll, photo completion with date/time and optional GPS, chronological photo journal |
 
 ### 1.3 Constraints carried from SPEC §4
 Android only (Expo Go / emulator) · TypeScript strict · English UI and code · metric units (g / kg) · **100% of core features work with no network**.
 
 ### 1.4 Out of scope (SPEC §5)
-Accounts and cloud sync · maps and navigation · social sharing · gear cost tracking. Also not built in v1 (not required by SPEC): editing or deleting journal entries, multiple trips, and a quest-history screen.
+Accounts and cloud sync · maps and navigation · social sharing (including the reference app's "Find Gear" / "Find Packs") · gear cost tracking. Also not built in v1: editing or deleting journal entries, a quest-history screen, search, nested containers ("can hold other items"), a "gear type" field, and item quantities (a gear item is in a pack at most once).
 
 ### 1.5 Resolved decisions inherited from SPEC §6
 1. Quests come from a bundled JSON pool of ≥ 20 entries (24 planned).
@@ -65,19 +65,10 @@ Accounts and cloud sync · maps and navigation · social sharing · gear cost tr
 
 All Expo-managed packages are installed with `npx expo install <pkg>` so versions match the SDK. Dev packages use `npx expo install <pkg> -- --save-dev`.
 
-### 2.2 Dependency installation by step
-Dependencies are installed in the step that first needs them, so each diff of `package.json` and `package-lock.json` is attributable.
+### 2.2 Dependencies
+All runtime and dev dependencies used by Steps 1–6 are **already installed** (commit `99a662a`): `expo-sqlite`, `expo-splash-screen`, `expo-file-system`, `expo-image-picker`, `expo-location`, `expo-font`, `@expo/vector-icons`, `@react-navigation/{native,bottom-tabs,native-stack}`, `react-native-screens`, `react-native-safe-area-context`, `zustand`, `jest`, `jest-expo`, `better-sqlite3` and their types. **No step from 2 onward adds a package**, so `package.json` and `package-lock.json` are in no later step's Allowed files.
 
-| Step | Packages added |
-|---|---|
-| 1 | *(from scaffold: `expo`, `react`, `react-native`)* · dev: `typescript`, `@types/react`, `jest`, `jest-expo`, `@types/jest` |
-| 2 | `expo-sqlite`, `expo-splash-screen`, `@react-navigation/native`, `@react-navigation/bottom-tabs`, `@react-navigation/native-stack`, `react-native-screens`, `react-native-safe-area-context` · dev: `better-sqlite3`, `@types/better-sqlite3` |
-| 3 | `zustand` |
-| 4 | *(none)* |
-| 5 | *(none)* |
-| 6 | `expo-file-system`, `expo-image-picker`, `expo-location` |
-
-`@expo/vector-icons` (tab icons) ships with Expo and needs no install.
+`ts-jest` is installed but unused; tests run with the `jest-expo` preset. `@expo/vector-icons` is slated for deprecation by Expo but is supported in the pinned SDK and is used for all icons in v1.
 
 ### 2.3 Expo SDK API compliance rules (checked by `npm test`)
 Only current, non-deprecated APIs are allowed. These rules are enforced mechanically by `src/__tests__/noDeprecatedApis.test.ts` (created in Step 1), which scans `App.tsx` and `src/**` (excluding that test file).
@@ -101,86 +92,81 @@ Legend: the number in brackets is the step that **creates** the file. `(+n)` mea
 ./                                      # repository root = Expo project root
 ├── SPEC.md                             # immutable input
 ├── DESIGN.md                           # immutable input
-├── .gitignore                          # [1]
-├── package.json                        # [1] (+2 +3 +6) – scripts: "test": "jest --ci", "typecheck": "tsc --noEmit"
-├── package-lock.json                   # [1] (+2 +3 +6)
-├── app.json                            # [1] (+2 +6) – plugins/permissions added only in the step that needs them
-├── babel.config.js                     # [1]
-├── tsconfig.json                       # [1] – extends expo base, strict, resolveJsonModule, paths "@/*" → "src/*"
-├── index.ts                            # [1] (scaffold entry)
+├── references/                         # git-ignored local screenshots (visual reference only, never imported)
+├── package.json / package-lock.json    # [1]
+├── app.json                            # [1] (+3 +6) – plugins/permissions added only in the step that needs them
+├── babel.config.js · tsconfig.json · index.ts · assets/   # [1]
 ├── App.tsx                             # [1] (+2)
-├── assets/                             # [1] (scaffold default icons/splash)
 └── src/
     ├── types/
-    │   ├── gear.ts                     # [1]
-    │   ├── trip.ts                     # [1]
-    │   ├── sidequest.ts                # [1]
-    │   ├── journal.ts                  # [1]
-    │   ├── weight.ts                   # [1]
+    │   ├── gear.ts                     # [1] (+2)
+    │   ├── trip.ts                     # [1] (deleted in 2, replaced by pack.ts)
+    │   ├── pack.ts                     # [2]
+    │   ├── sidequest.ts · journal.ts · weight.ts   # [1]
     │   ├── navigation.ts               # [2]
-    │   └── index.ts                    # [1]
+    │   └── index.ts                    # [1] (+2)
     ├── constants/
-    │   ├── gear.ts                     # [1]
-    │   └── limits.ts                   # [1]
+    │   ├── gear.ts                     # [1] (+2)
+    │   └── limits.ts                   # [1] (+2)
     ├── utils/
-    │   ├── weight.ts                   # [1]
-    │   ├── validation.ts               # [1]
+    │   ├── weight.ts                   # [1] (+3)
+    │   ├── validation.ts               # [1] (+2)
     │   ├── date.ts                     # [1]
-    │   ├── loadout.ts                  # [4]
+    │   ├── packSummary.ts              # [4]
     │   └── questPicker.ts              # [5]
-    ├── data/
-    │   ├── sidequests.json             # [5]
-    │   └── sidequests.ts               # [5]
+    ├── data/sidequests.{json,ts}       # [5]
     ├── storage/                        # ONLY place that touches SQLite / the file system
     │   ├── types.ts                    # [2]  Db interface
-    │   ├── database.ts                 # [2]  openDatabaseAsync singleton + PRAGMAs + migrate + seed
+    │   ├── database.ts                 # [2]  openDatabaseAsync singleton + PRAGMAs + migrate
     │   ├── migrations.ts               # [2]  schema v1 (ALL tables)
     │   ├── gearRepository.ts           # [3]
-    │   ├── tripRepository.ts           # [4]
+    │   ├── photoStorage.ts             # [3]  gear and journal photos
+    │   ├── packRepository.ts           # [4]
     │   ├── questRepository.ts          # [5]
-    │   ├── journalRepository.ts        # [6]
-    │   └── photoStorage.ts             # [6]
+    │   └── journalRepository.ts        # [6]
     ├── store/
     │   ├── bootstrap.ts                # [2] (+3 +4 +5 +6)  hydrateAll()
     │   ├── gearStore.ts                # [3] (+4)
-    │   ├── tripStore.ts                # [4]
-    │   ├── tripSelectors.ts            # [4]  useTripLoadout()
+    │   ├── packStore.ts                # [4]
+    │   ├── packSelectors.ts            # [4]  usePackLoadout(), usePackSummaries()
     │   ├── questStore.ts               # [5]
     │   └── journalStore.ts             # [6]
     ├── services/
-    │   ├── imageService.ts             # [6]
+    │   ├── imageService.ts             # [3]
     │   ├── locationService.ts          # [6]
     │   └── completeQuestService.ts     # [6]
     ├── navigation/
     │   ├── RootNavigator.tsx           # [2] (+3 +4 +6)
-    │   └── TabNavigator.tsx            # [2]
+    │   ├── TabNavigator.tsx            # [2]
+    │   ├── FloatingTabBar.tsx          # [2]
+    │   └── QuickAddMenu.tsx            # [2] (+3 +4)
     ├── screens/
-    │   ├── gear/GearLogScreen.tsx      # [2] placeholder (+3)
+    │   ├── packs/PacksListScreen.tsx   # [2] placeholder (+4)
+    │   ├── packs/{PackDetail,PackForm,SelectGear}Screen.tsx   # [4]
+    │   ├── gear/GearLockerScreen.tsx   # [2] placeholder (+3)
     │   ├── gear/GearFormScreen.tsx     # [3]
-    │   ├── trip/TripPackScreen.tsx     # [2] placeholder (+4)
-    │   ├── trip/SelectGearScreen.tsx   # [4]
     │   ├── quests/SidequestsScreen.tsx # [2] placeholder (+5 +6)
     │   ├── quests/CompleteQuestScreen.tsx # [6]
     │   ├── journal/JournalScreen.tsx   # [2] placeholder (+6)
     │   └── journal/JournalDetailScreen.tsx # [6]
     ├── components/
-    │   ├── common/                     # [2] Screen, ErrorState · [3] Button, TextField, OptionPicker, EmptyState, ConfirmDialog, SectionHeader
-    │   ├── gear/                       # [3] GearListItem, WeightSummaryCard, CategoryBreakdownList
-    │   ├── trip/                       # [4] ChecklistRow, PackProgressBar
+    │   ├── common/                     # [2] Screen, ErrorState, PillHeader · [3] Button, TextField, OptionPicker, EmptyState, ConfirmDialog, SectionHeader
+    │   ├── gear/                       # [3] GearListItem, CategorySummaryCard, WeightSummaryCard, CategoryBreakdownList, PhotoPickerHeader
+    │   ├── packs/                      # [4] PackCard, CategoryBar, ChecklistRow, PackProgressBar
     │   ├── quests/                     # [5] QuestCard
     │   └── journal/                    # [6] JournalCard
     ├── theme/                          # [2] colors.ts, spacing.ts, typography.ts
     └── __tests__/
         ├── helpers/testDb.ts           # [2]
         ├── noDeprecatedApis.test.ts    # [1]
-        ├── utils/                      # weight [1], validation [1], date [1], loadout [4], questPicker [5]
-        ├── storage/                    # migrations [2], gearRepository [3], tripRepository [4], questRepository [5], journalRepository [6], photoStorage [6]
-        ├── store/                      # gearStore [3], tripStore [4], questStore [5], journalStore [6]
+        ├── utils/                      # weight [1] (+3), validation [1] (+2), date [1], packSummary [4], questPicker [5]
+        ├── storage/                    # migrations [2], gearRepository [3], photoStorage [3], packRepository [4], questRepository [5], journalRepository [6]
+        ├── store/                      # gearStore [3], packStore [4], questStore [5], journalStore [6]
         ├── data/sidequestsData.test.ts # [5]
         └── services/                   # locationService [6], completeQuestService [6]
 ```
 
-**Dependency rule.** `screens → components, store, utils` · `store → storage, utils` · `services → storage, expo-*` · `storage → types` · `utils → types`. Screens never import from `storage/`.
+**Dependency rule.** `screens → components, store, services, utils` · `store → storage, utils` · `services → storage, expo-*` · `storage → types` · `utils → types`. Screens never import from `storage/`.
 
 ---
 
@@ -194,49 +180,65 @@ Legend: the number in brackets is the step that **creates** the file. `(+n)` mea
 
 ### 4.2 TypeScript interfaces (exact)
 
+> This section describes the **target** model. Step 1 shipped an earlier version (`Trip`, and a `GearItem` without brand, notes or photo). **Step 2 updates those files on purpose**; see Step 2.
+
 ```ts
 // src/constants/gear.ts
 export const GEAR_CATEGORIES = [
   'Shelter', 'Sleep System', 'Cooking', 'Clothing', 'Electronics', 'Other',
 ] as const;
 export const WEIGHT_CLASSES = ['Base Weight', 'Consumable', 'Worn'] as const;
+export const WEIGHT_UNITS = ['g', 'kg'] as const;   // input unit only; storage is always grams
 ```
 
 ```ts
 // src/constants/limits.ts
-export const MAX_NAME_LENGTH = 80;
-export const MAX_WEIGHT_GRAMS = 100_000;   // 100 kg sanity cap
-export const MAX_NOTE_LENGTH = 500;
+export const MAX_NAME_LENGTH = 80;          // gear and pack names
+export const MAX_BRAND_LENGTH = 60;
+export const MAX_DESCRIPTION_LENGTH = 120;  // pack subtitle
+export const MAX_WEIGHT_GRAMS = 100_000;    // 100 kg sanity cap
+export const MAX_NOTE_LENGTH = 500;         // gear and journal notes
 export const PHOTO_QUALITY = 0.7;
 export const LOCATION_TIMEOUT_MS = 5_000;
 ```
 
 ```ts
 // src/types/gear.ts
-import { GEAR_CATEGORIES, WEIGHT_CLASSES } from '@/constants/gear';
+import { GEAR_CATEGORIES, WEIGHT_CLASSES, WEIGHT_UNITS } from '@/constants/gear';
 
 export type GearCategory = (typeof GEAR_CATEGORIES)[number];
 export type WeightClass = (typeof WEIGHT_CLASSES)[number];
+export type WeightUnit = (typeof WEIGHT_UNITS)[number];
 
 export interface GearItem {
   id: number;
   name: string;               // trimmed, 1..MAX_NAME_LENGTH
+  brand: string | null;       // trimmed, ≤ MAX_BRAND_LENGTH; empty → null
   category: GearCategory;
   weightGrams: number;        // integer, 1..MAX_WEIGHT_GRAMS
   weightClass: WeightClass;
+  notes: string | null;       // trimmed, ≤ MAX_NOTE_LENGTH; empty → null
+  photoPath: string | null;   // RELATIVE to Paths.document, e.g. "gear/1752485531000-a3f9.jpg"
   createdAt: string;          // ISO UTC
   updatedAt: string;          // ISO UTC
 }
 
-export type GearInput = Pick<GearItem, 'name' | 'category' | 'weightGrams' | 'weightClass'>;
+export type GearInput = Pick<
+  GearItem,
+  'name' | 'brand' | 'category' | 'weightGrams' | 'weightClass' | 'notes' | 'photoPath'
+>;
 
 export interface GearFormValues {          // raw form state (weight is text)
   name: string;
+  brand: string;
   category: GearCategory;
   weightText: string;
+  weightUnit: WeightUnit;
   weightClass: WeightClass;
+  notes: string;
+  photoPath: string | null;                // currently stored photo (a newly picked URI is separate state)
 }
-export type GearFormErrors = Partial<Record<'name' | 'weight', string>>;
+export type GearFormErrors = Partial<Record<'name' | 'brand' | 'weight' | 'notes', string>>;
 export type GearValidationResult =
   | { ok: true; value: GearInput }
   | { ok: false; errors: GearFormErrors };
@@ -256,36 +258,45 @@ export interface WeightSummary {
 ```
 
 ```ts
-// src/types/trip.ts
-import type { GearItem } from './gear';
+// src/types/pack.ts   (replaces src/types/trip.ts)
+import type { GearCategory, GearItem } from './gear';
 
-export interface Trip {
+export interface Pack {
   id: number;
-  name: string;               // default "My Trip"
-  isActive: boolean;          // v1: exactly one active trip
+  name: string;               // trimmed, 1..MAX_NAME_LENGTH
+  description: string | null; // optional subtitle, ≤ MAX_DESCRIPTION_LENGTH
   createdAt: string;
+  updatedAt: string;
 }
+export type PackInput = Pick<Pack, 'name' | 'description'>;
 
-/** Membership of a gear item in a trip. Weight is NOT stored here. */
-export interface TripChecklistItem {
+/** Membership of a gear item in a pack. Weight is NOT stored here. */
+export interface PackItem {
   id: number;
-  tripId: number;
+  packId: number;             // FK → packs.id ON DELETE CASCADE
   gearItemId: number;         // FK → gear_items.id ON DELETE CASCADE
   isPacked: boolean;
   addedAt: string;
 }
 
 /** Join view model (never persisted). */
-export interface TripLoadoutRow extends TripChecklistItem {
+export interface PackLoadoutRow extends PackItem {
   gear: GearItem;
 }
 
-export interface TripLoadoutSummary {
-  rows: TripLoadoutRow[];     // orphan rows (no matching gear) excluded
+export interface CategorySegment {
+  category: GearCategory | null;   // null = all remaining categories combined
+  grams: number;
+}
+
+export interface PackSummary {
+  rows: PackLoadoutRow[];     // orphan rows (no matching gear) excluded
   totalCount: number;
   packedCount: number;
   plannedGrams: number;       // Σ gear.weightGrams over rows
   packedGrams: number;        // Σ gear.weightGrams over rows where isPacked
+  baseGrams: number;          // Σ over rows with weightClass 'Base Weight'
+  segments: CategorySegment[];// top 4 categories by weight (desc), then the rest; no zero entries
 }
 ```
 
@@ -333,12 +344,14 @@ export interface Coords { latitude: number; longitude: number }
 export type RootStackParamList = {
   Tabs: undefined;
   GearForm: { mode: 'create' } | { mode: 'edit'; gearId: number };
-  SelectGear: undefined;
+  PackForm: { mode: 'create' } | { mode: 'edit'; packId: number };
+  PackDetail: { packId: number };
+  SelectGear: { packId: number };
   CompleteQuest: { sidequestId: string };
   JournalDetail: { entryId: number };
 };
 export type TabParamList = {
-  GearLog: undefined; TripPack: undefined; Sidequests: undefined; Journal: undefined;
+  MyPacks: undefined; GearLocker: undefined; Sidequests: undefined; Journal: undefined;
 };
 ```
 
@@ -368,30 +381,34 @@ PRAGMA foreign_keys = ON;
 CREATE TABLE gear_items (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   name          TEXT    NOT NULL CHECK (length(trim(name)) > 0),
+  brand         TEXT,
   category      TEXT    NOT NULL CHECK (category IN
                   ('Shelter','Sleep System','Cooking','Clothing','Electronics','Other')),
   weight_grams  INTEGER NOT NULL CHECK (weight_grams > 0),
   weight_class  TEXT    NOT NULL CHECK (weight_class IN ('Base Weight','Consumable','Worn')),
+  notes         TEXT,
+  photo_path    TEXT,
   created_at    TEXT    NOT NULL,
   updated_at    TEXT    NOT NULL
 );
 
-CREATE TABLE trips (
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  name        TEXT    NOT NULL DEFAULT 'My Trip',
-  is_active   INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0,1)),
-  created_at  TEXT    NOT NULL
+CREATE TABLE packs (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  name         TEXT    NOT NULL CHECK (length(trim(name)) > 0),
+  description  TEXT,
+  created_at   TEXT    NOT NULL,
+  updated_at   TEXT    NOT NULL
 );
 
-CREATE TABLE trip_items (
+CREATE TABLE pack_items (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
-  trip_id       INTEGER NOT NULL REFERENCES trips(id)      ON DELETE CASCADE,
+  pack_id       INTEGER NOT NULL REFERENCES packs(id)      ON DELETE CASCADE,
   gear_item_id  INTEGER NOT NULL REFERENCES gear_items(id) ON DELETE CASCADE,
   is_packed     INTEGER NOT NULL DEFAULT 0 CHECK (is_packed IN (0,1)),
   added_at      TEXT    NOT NULL,
-  UNIQUE (trip_id, gear_item_id)
+  UNIQUE (pack_id, gear_item_id)
 );
-CREATE INDEX idx_trip_items_trip ON trip_items(trip_id);
+CREATE INDEX idx_pack_items_pack ON pack_items(pack_id);
 
 CREATE TABLE active_quest (                    -- at most one row
   id           INTEGER PRIMARY KEY CHECK (id = 1),
@@ -414,51 +431,82 @@ CREATE TABLE journal_entries (
 CREATE INDEX idx_journal_completed_at ON journal_entries(completed_at DESC);
 ```
 
-Seed (in `database.ts`, idempotent): if `trips` is empty, insert one row `('My Trip', 1, now)`.
+There is **no seed data**: a fresh install has no packs and shows an empty state.
 
 ### 4.4 Schema rationale
-- `trip_items` stores **no weight**. Weights are joined from `gear_items` at read time, so edits propagate to the trip automatically (US 1.3).
-- `ON DELETE CASCADE` on `gear_item_id` removes deleted gear from the loadout atomically.
-- `UNIQUE(trip_id, gear_item_id)` prevents duplicate loadout rows.
+- `pack_items` stores **no weight**. Weights are joined from `gear_items` at read time, so edits propagate to every pack automatically (US 1.3).
+- `ON DELETE CASCADE` removes deleted gear from all packs, and a deleted pack's rows, atomically. Deleting a pack never deletes gear.
+- `UNIQUE(pack_id, gear_item_id)` prevents duplicate rows. `is_packed` is per pack.
 - Journal rows snapshot the quest title and description, so a later change to the bundled pool cannot rewrite history.
-- `photo_path` is relative to `Paths.document`, because absolute URIs can change between installs or restores.
+- Photo paths are relative to `Paths.document`, because absolute URIs can change between installs or restores.
 
 ### 4.5 File storage layout
 ```
-<Paths.document>/journal/<Date.now()>-<4 hex>.<ext>     # ext from the picked asset, default "jpg"
+<Paths.document>/gear/<Date.now()>-<4 hex>.<ext>       # ext from the picked asset, default "jpg"
+<Paths.document>/journal/<Date.now()>-<4 hex>.<ext>
 ```
 
 ---
 
-## 5. Navigation & Screen Architecture
+## 5. Navigation, Screens & Visual Design
 
 ```
 RootNavigator (native stack)
-├── Tabs (bottom tabs, initial)
-│   ├── Gear Log     → GearLogScreen
-│   ├── Trip Pack    → TripPackScreen
-│   ├── Sidequests   → SidequestsScreen
-│   └── Journal      → JournalScreen
-└── GearForm · SelectGear · CompleteQuest · JournalDetail   (pushed, tab bar hidden)
+├── Tabs (bottom tabs, custom floating tab bar, initial tab = My Packs)
+│   ├── My Packs      → PacksListScreen
+│   ├── Gear Locker   → GearLockerScreen
+│   ├── ( + )         → QuickAddMenu (a button in the bar, not a route)
+│   ├── Sidequests    → SidequestsScreen
+│   └── Journal       → JournalScreen
+└── GearForm · PackForm · PackDetail · SelectGear · CompleteQuest · JournalDetail   (pushed, tab bar hidden)
 ```
 
 | Screen | Responsibility | Reads | Writes via |
 |---|---|---|---|
-| GearLog | Weight summary card (Base / Consumable / Worn / Total in g and kg), per-category breakdown, items grouped by category, "Add" action | `gearStore` | – |
-| GearForm | Create/edit with inline validation; delete (edit mode) behind a confirm | `gearStore` | `gearStore.add/update/remove` |
-| TripPack | Header "Packed X/Y · packed g / planned g", progress bar, checklist rows | `useTripLoadout()` | `tripStore.togglePacked` |
-| SelectGear | Switch per gear item to add or remove it from the trip | `gearStore`, `tripStore` | `tripStore.setItemInTrip` |
+| PacksList | Pack cards (name, subtitle, "N items · base X.XX", total kg, category bar), empty state | `usePackSummaries()` | – |
+| PackForm | Create/edit name and optional description; delete (edit mode) behind a confirm | `packStore` | `packStore.create/update/remove` |
+| PackDetail | Header with edit/delete menu, total and base weight, category bar, "Packed X/Y · packed g / planned g", progress bar, checklist rows, "Add gear" | `usePackLoadout(packId)` | `packStore.togglePacked` |
+| SelectGear | Switch per gear item to add or remove it from this pack | `gearStore`, `packStore` | `packStore.setItemInPack` |
+| GearLocker | Swipeable summary (items per category; Base / Consumable / Worn / Total plus per-category weights), item cards | `gearStore` | – |
+| GearForm | Photo, Basic Info, Extra Info, Notes, Save; inline validation; delete (edit mode) behind a confirm | `gearStore` | `gearStore.add/update/remove` |
 | Sidequests | Generate, Reroll, Accept, active quest card with Complete and Abandon | `questStore` | `questStore.*` |
 | CompleteQuest | Camera/gallery source, photo preview, optional note, GPS status line, Save | `questStore` | `completeQuestService.completeQuest` |
 | Journal | Newest-first cards (thumbnail, title, date, optional coordinates) | `journalStore` | – |
 | JournalDetail | Full photo, description, timestamp, coordinates, note | `journalStore` | – |
 
-**Cross-screen data flow**
-1. *Gear edit:* `GearForm → gearStore.update → SQLite → store state`. GearLog totals and TripPack Planned/Packed weights both derive from `gearStore.items`, so they update on the next render.
-2. *Gear delete:* `gearStore.remove → DELETE (cascades trip_items) → tripStore.dropGear(id)`.
-3. *Quest completion:* `Sidequests → CompleteQuest → completeQuestService → photoStorage + journalRepository (transaction) → questStore.clearActive + journalStore.prepend → Journal`.
+**Switching packs** means opening another card from My Packs. There is no "active pack" state.
 
-UX rules: destructive actions use a confirm dialog; lists have empty states; weights display as `2,350 g (2.35 kg)` for totals and `850 g` per item.
+### 5.1 Visual design (reference screenshots in `references/`)
+The screenshots (`packs-list.jpg`, `gear-inventory.jpg`, `add-gear-form.jpg`) are git-ignored local files that come from another app. Use them for **layout and style only**: do not copy its logo, name or content, and ignore its "Find Gear", "Find Packs", search, compare and cost elements. Where a screenshot and this document disagree, this document wins.
+
+Light theme only. `theme/colors.ts` defines:
+
+| Token | Value | Use |
+|---|---|---|
+| `background` | `#FFFFFF` | screens |
+| `headerPill` | `#85BBC6` | header pills |
+| `tabBar` / `tabActive` | `#68ACBA` / `#A0C9D2` | floating bar / selected item |
+| `primary` | `#3C8A99` | primary buttons |
+| `accent` | `#1F6F7A` | large weight figures |
+| `text` / `textMuted` | `#15272B` / `#6B7F85` | |
+| `cardBorder` | `#DDE7E9` | pack cards |
+| `itemCard` | `#E0FBFD` | gear item cards |
+| `panel` / `field` | `#E4EAEC` / `#F7FBFC` | summary card / form sections |
+| `segments` | `#1F5F68`, `#2A8693`, `#3FB3C0`, `#90D3DD`, `#CBD3D5` | category bar, last = rest |
+
+Shared elements:
+- **Pill header** (`PillHeader`): rounded pill at top left with a tent icon (`MaterialCommunityIcons` `tent`) and the screen title, or a back arrow on pushed screens; an optional second pill at top right holds actions. No action means no right pill.
+- **Cards:** corner radius 16–24.
+- **Floating tab bar:** rounded bar floating above the bottom safe-area inset, order My Packs · Gear Locker · white circular `+` · Sidequests · Journal, icon above label, selected item in a lighter rounded highlight. Icons (`MaterialCommunityIcons`): `bag-personal`, `clipboard-text`, `plus`, `compass`, `book-open-variant`. Tab screens pad their scroll content so the last row is not hidden behind the bar.
+- **Quick add (`+`):** opens a small menu with "New pack" and "New gear item".
+
+**Cross-screen data flow**
+1. *Gear edit:* `GearForm → gearStore.update → SQLite → store state`. Locker totals and every pack's weights derive from `gearStore.items`, so they update on the next render.
+2. *Gear delete:* `gearStore.remove → DELETE (cascades pack_items) → delete photo file → packStore.dropGear(id)`.
+3. *Pack delete:* `packStore.remove → DELETE (cascades pack_items) → store state`, then navigate back to My Packs.
+4. *Quest completion:* `Sidequests → CompleteQuest → completeQuestService → photoStorage + journalRepository (transaction) → questStore.clearActive + journalStore.prepend → Journal`.
+
+UX rules: destructive actions use a confirm dialog; lists have empty states. Weights display as `2,350 g (2.35 kg)` for totals, `850 g` for items under 1 kg, `1.17 kg` for items of 1 kg or more, and `9.57 kg` on pack cards.
 
 ---
 
@@ -468,7 +516,7 @@ UX rules: destructive actions use a confirm dialog; lists have empty states; wei
 ```
 Screen → Zustand store → Repository (storage/*) → Db (expo-sqlite) / photoStorage (expo-file-system)
 ```
-- `database.ts` exposes `getDb(): Db` backed by **one** `await openDatabaseAsync('backquest.db')` connection. It also exposes `initDatabase()` (open, PRAGMAs, migrate, seed) and `__setDbForTests(db: Db)`.
+- `database.ts` exposes `getDb(): Db` backed by **one** `await openDatabaseAsync('backquest.db')` connection. It also exposes `initDatabase()` (open, PRAGMAs, migrate) and `__setDbForTests(db: Db)`.
 - Repositories always obtain the connection through `getDb()`, so tests inject the in-memory adapter.
 - If `SQLiteDatabase` is not structurally assignable to `Db` under the pinned SDK typings, `database.ts` wraps it in a thin adapter. No other file changes.
 
@@ -480,31 +528,35 @@ Validate, then `await` the repository write, then update store state from the pe
 
 ### 6.4 Derived data
 - `computeWeightSummary(items)` (pure) feeds `useWeightSummary()` (exported from `gearStore.ts`).
-- `selectTripLoadout(rows, gearItems)` (pure, `utils/loadout.ts`) feeds `useTripLoadout()` (in `tripSelectors.ts`). It ignores orphan rows.
-- `gearStore` calls `tripStore.getState().dropGear(id)` after a successful delete. `tripStore` never imports `gearStore`, which avoids an import cycle.
+- `summarizePack(rows, gearItems)` (pure, `utils/packSummary.ts`) feeds `usePackLoadout(packId)` and `usePackSummaries()` (in `packSelectors.ts`). It ignores orphan rows.
+- `gearStore` calls `packStore.getState().dropGear(id)` after a successful delete. `packStore` never imports `gearStore`, which avoids an import cycle.
 
 ### 6.5 Sidequests
 `pickRandomQuest(pool, excludeIds, rng = Math.random)` is pure and takes an injectable RNG for deterministic tests. Generate uses `excludeIds = []`. Reroll uses `[candidate.id]`, so the result differs from the candidate whenever the pool has more than one quest. The candidate is in-memory only. Accept persists `active_quest`. While a quest is active, the generator is hidden.
 
 ### 6.6 Photo persistence (Android-safe, modern `expo-file-system`)
-`photoStorage.ts` is the only module importing `expo-file-system`:
+`photoStorage.ts` is the only module importing `expo-file-system`. `PhotoFolder = 'gear' | 'journal'`.
 
 | Function | Implementation notes |
 |---|---|
-| `ensureJournalDir()` | `new Directory(Paths.document, 'journal').create({ idempotent: true, intermediates: true })` |
-| `importPhoto(sourceUri, ext?)` | `new File(sourceUri).copy(new File(Paths.document, 'journal', name))`, then assert `dest.exists && dest.size > 0`, and return the **relative** path `journal/<name>` |
+| `ensureDir(folder)` | `new Directory(Paths.document, folder).create({ idempotent: true, intermediates: true })` |
+| `importPhoto(sourceUri, folder, ext?)` | `ensureDir`, then `new File(sourceUri).copy(new File(Paths.document, folder, name))`, assert `dest.exists && dest.size > 0`, return the **relative** path `<folder>/<name>` |
 | `resolvePhotoUri(rel)` | `new File(Paths.document, rel).uri` |
 | `deletePhoto(rel)` | Delete if it exists, and never throw |
 | `deleteQuietly(uri)` | Best-effort delete of the picker's cache file |
 
-Save ordering in `completeQuestService.completeQuest()`:
-1. `importPhoto` copies the file into persistent storage.
+Screens get display URIs through `imageService.photoUri(rel)`, which wraps `resolvePhotoUri`.
+
+**Gear photos** (handled by `gearStore`): `add(input, newPhotoUri?)` and `update(id, input, newPhotoUri?)` import the new file first, then write the row with the new `photoPath`. If the write fails, the new file is deleted. After a successful write, a replaced or removed old file is deleted. `remove(id)` deletes the file after the row.
+
+**Quest photos**, save ordering in `completeQuestService.completeQuest()`:
+1. `importPhoto(sourceUri, 'journal')` copies the file into persistent storage.
 2. `journalRepository.insertEntryAndClearActiveQuest` runs one `withTransactionAsync` that inserts the journal row and deletes `active_quest`.
 3. If step 2 throws, `deletePhoto` removes the copied file and the error is rethrown. The active quest remains.
 4. On success, best-effort delete of the cache original.
 
 Android safeguards:
-- **Process death during camera capture:** `imageService.recoverPendingPhoto()` calls `ImagePicker.getPendingResultAsync()` on `CompleteQuest` mount.
+- **Process death during camera capture:** `imageService.recoverPendingPhoto()` calls `ImagePicker.getPendingResultAsync()` on `GearForm` and `CompleteQuest` mount.
 - **Lazy permissions:** the camera permission is requested only when "Take photo" is tapped. If denied, the UI offers the gallery. The gallery path needs no storage permission.
 - **GPS:** `locationService.getCoordsOrNull()` never throws. If permission is denied it returns `null`, and it does not re-prompt when `canAskAgain === false`. Otherwise it tries `getLastKnownPositionAsync()` and then `getCurrentPositionAsync({ accuracy: Balanced })` raced against `LOCATION_TIMEOUT_MS`.
 - **Double-submit guard:** the Save button is disabled while saving, so there are no concurrent writes during the transaction.
@@ -545,78 +597,95 @@ Each step is one `/implement DESIGN.md <n>` run. A step is **complete** only whe
 
 ---
 
-### Step 2 – Storage foundation & navigation shell
-**Goal:** Open and migrate the database, define the `Db` abstraction and test harness, and render four working tabs with placeholder screens. No feature logic.
+### Step 2 – Data model update, storage foundation & navigation shell
+**Goal:** Bring the Step 1 types up to the multi-pack model, open and migrate the database, define the `Db` abstraction and test harness, and render the floating bottom navigation with four placeholder screens. No feature logic.
+
+> **Intentional change to Step 1 code.** Step 2 deletes `src/types/trip.ts` (`Trip`, `TripChecklistItem`, …) in favour of `src/types/pack.ts` (`Pack`, `PackItem`, …) and extends `GearItem` with `brand`, `notes` and `photoPath` (plus `weightUnit` in the form state). The matching edits to constants, validation and its tests are part of this step. The scope changed after Step 1 shipped; the verifier must treat these edits as required, not as scope creep.
 
 **Actions**
-1. `npx expo install expo-sqlite expo-splash-screen @react-navigation/native @react-navigation/bottom-tabs @react-navigation/native-stack react-native-screens react-native-safe-area-context`, then install dev deps `better-sqlite3 @types/better-sqlite3`.
-2. `storage/types.ts` (the `Db` interface from §4.2), `storage/migrations.ts` (v1 SQL from §4.3), and `storage/database.ts` (`initDatabase`, `getDb`, `__setDbForTests`, default-trip seed).
-3. `src/__tests__/helpers/testDb.ts`: `createTestDb(): Db`, an in-memory `better-sqlite3` adapter that applies `PRAGMA foreign_keys = ON`, implements the five `Db` methods, and implements `withTransactionAsync` with `BEGIN`/`COMMIT`/`ROLLBACK`.
-4. Navigation: `types/navigation.ts`, `RootNavigator.tsx` (registers only `Tabs`), `TabNavigator.tsx` (4 tabs with `@expo/vector-icons`). Four placeholder screens render a centered title. `theme/*` and `components/common/{Screen,ErrorState}.tsx`.
-5. `store/bootstrap.ts` exports `bootstrap()` (currently `initDatabase()` only). `App.tsx` implements the §6.3 splash/bootstrap/error flow.
-6. `app.json`: add the `expo-sqlite` plugin.
+1. Update `types/{gear,index}.ts`, add `types/pack.ts`, delete `types/trip.ts`, and update `constants/{gear,limits}.ts` to match §4.2.
+2. Update `utils/validation.ts`: `parseWeightInput(text, unit): number | null` returns integer grams. Unit `g` accepts whole numbers only. Unit `kg` accepts up to 3 decimals with `.` or `,` and converts without floating-point error. `validateGearInput` also validates brand and notes length, maps empty brand/notes to `null`, and passes `photoPath` through.
+3. `storage/types.ts` (the `Db` interface from §4.2), `storage/migrations.ts` (v1 SQL from §4.3), and `storage/database.ts` (`initDatabase`, `getDb`, `__setDbForTests`; no seed).
+4. `src/__tests__/helpers/testDb.ts`: `createTestDb(): Db`, an in-memory `better-sqlite3` adapter that applies `PRAGMA foreign_keys = ON`, implements the five `Db` methods, and implements `withTransactionAsync` with `BEGIN`/`COMMIT`/`ROLLBACK`.
+5. Navigation: `types/navigation.ts`, `RootNavigator.tsx` (registers only `Tabs`), `TabNavigator.tsx` (4 tabs using `FloatingTabBar` as the custom `tabBar`), `FloatingTabBar.tsx` and `QuickAddMenu.tsx` per §5.1. The `+` button opens the menu; both entries are shown disabled until Steps 3 and 4.
+6. Four placeholder screens with a `PillHeader` and a short centered text. `theme/*` per §5.1 and `components/common/{Screen,ErrorState,PillHeader}.tsx`.
+7. `store/bootstrap.ts` exports `bootstrap()` (currently `initDatabase()` only). `App.tsx` implements the §6.3 splash/bootstrap/error flow.
+
+No package or `app.json` change is needed (§2.2).
 
 **Allowed files**
-`package.json`, `package-lock.json`, `app.json`, `App.tsx`, `src/storage/{types,database,migrations}.ts`, `src/store/bootstrap.ts`, `src/types/navigation.ts`, `src/navigation/{RootNavigator,TabNavigator}.tsx`, `src/screens/gear/GearLogScreen.tsx`, `src/screens/trip/TripPackScreen.tsx`, `src/screens/quests/SidequestsScreen.tsx`, `src/screens/journal/JournalScreen.tsx`, `src/theme/{colors,spacing,typography}.ts`, `src/components/common/{Screen,ErrorState}.tsx`, `src/__tests__/helpers/testDb.ts`, `src/__tests__/storage/migrations.test.ts`.
+`App.tsx`, `src/types/{gear,pack,trip,index,navigation}.ts`, `src/constants/{gear,limits}.ts`, `src/utils/validation.ts`, `src/storage/{types,database,migrations}.ts`, `src/store/bootstrap.ts`, `src/navigation/{RootNavigator,TabNavigator,FloatingTabBar,QuickAddMenu}.tsx`, `src/screens/packs/PacksListScreen.tsx`, `src/screens/gear/GearLockerScreen.tsx`, `src/screens/quests/SidequestsScreen.tsx`, `src/screens/journal/JournalScreen.tsx`, `src/theme/{colors,spacing,typography}.ts`, `src/components/common/{Screen,ErrorState,PillHeader}.tsx`, `src/__tests__/helpers/testDb.ts`, `src/__tests__/storage/migrations.test.ts`, `src/__tests__/utils/validation.test.ts`.
 
-**Tests added** (`migrations.test.ts`, via `createTestDb`)
-- Fresh DB migrates to `user_version = 1`, and all five tables exist.
-- Running the migration twice is a no-op.
-- `CHECK` constraints reject: weight ≤ 0, an invalid category, an invalid weight class, a second `active_quest` row (`id ≠ 1`), and a journal row with latitude but no longitude.
-- Foreign-key cascade: deleting a `gear_items` row removes its `trip_items` rows.
-- The seed creates exactly one active trip and does not duplicate it on a second `initDatabase`.
+**Tests added or updated**
+- `validation.test.ts`: existing cases keep passing with unit `g`. `"1.17"` kg → 1170 and `"0,5"` kg → 500. `"1.2345"` kg, `"0"` kg and `"100.001"` kg are rejected. Over-long brand and notes are rejected. Blank brand and notes become `null`.
+- `migrations.test.ts` (via `createTestDb`):
+  - Fresh DB migrates to `user_version = 1`, and all five tables exist (`gear_items`, `packs`, `pack_items`, `active_quest`, `journal_entries`).
+  - Running the migration twice is a no-op, and a fresh DB has no packs.
+  - `CHECK` constraints reject: weight ≤ 0, an invalid category, an invalid weight class, a blank pack name, a second `active_quest` row (`id ≠ 1`), and a journal row with latitude but no longitude.
+  - Cascades: deleting a `gear_items` row or a `packs` row removes its `pack_items` rows. Deleting a pack leaves gear in place.
 
-**Done when:** gating commands pass. The app launches to four tabs and relaunching does not re-run migrations (manual).
+**Done when:** gating commands pass. Manual: the app launches to My Packs with the floating bar and four tabs, and relaunching does not re-run migrations.
 
 ---
 
-### Step 3 – Epic 1: Gear Log (US 1.1, 1.2, 1.3)
-**Goal:** Complete Gear CRUD with live weight breakdown.
+### Step 3 – Epic 1: Gear Locker (US 1.1, 1.2, 1.3)
+**Goal:** Complete gear CRUD, with optional photo, and a live weight breakdown.
+
+**Visual reference:** `references/gear-inventory.jpg` (category summary bars and item cards with name, brand, weight) and `references/add-gear-form.jpg` (photo picker, Basic Info, Extra Info, Notes, Save button). Read both before building the UI; §5.1 applies.
 
 **Actions**
-1. `npx expo install zustand`.
-2. `gearRepository.ts`: `listGear`, `createGear(input)`, `updateGear(id, input)`, `deleteGear(id)`, with row↔model mapping, ISO timestamps, and ordering by `category, name`.
-3. `gearStore.ts`: `items`, `lastError`, `hydrate`, `add`, `update`, `remove` (write-through), plus `useWeightSummary()`.
-4. UI: `GearLogScreen` (summary card, breakdown, grouped list, add action, empty state), `GearFormScreen` (create/edit/delete with confirm, inline errors), and the listed components. Register `GearForm` in `RootNavigator`.
-5. `bootstrap.ts` also hydrates `gearStore`.
+1. `storage/gearRepository.ts`: `listGear` (ordered by name, case-insensitive), `createGear(input)`, `updateGear(id, input)`, `deleteGear(id)`, with row↔model mapping and ISO timestamps.
+2. `storage/photoStorage.ts` and `services/imageService.ts` (`pickFromCamera`, `pickFromGallery`, both `mediaTypes: ['images']` and `quality: PHOTO_QUALITY`, returning `{ uri } | null` on cancel and a typed result when camera permission is denied; `recoverPendingPhoto`; `photoUri`) per §6.6.
+3. `store/gearStore.ts`: `items`, `lastError`, `hydrate`, `add`, `update`, `remove` (write-through, photo handling per §6.6), plus `useWeightSummary()`.
+4. `utils/weight.ts`: add `formatItemWeight` and `countByCategory`.
+5. `GearLockerScreen`: swipeable summary (page 1 `CategorySummaryCard`: item-count bar per category, longest = the largest count, sorted descending; page 2 `WeightSummaryCard` with `CategoryBreakdownList`) using a paging `ScrollView` with page dots, then the item cards (name, brand, weight), empty state.
+6. `GearFormScreen`, top to bottom: photo area with "Add photo" / "Change photo" (camera, gallery, remove); **Basic Info** (Item Name*, Brand, Weight* with g/kg unit); **Extra Info** (Category*, Weight Class*); **Notes** (optional); full-width "Save Item". Edit mode adds delete behind a confirm. Inline errors. Save is disabled while saving.
+7. Register `GearForm`, enable "New gear item" in `QuickAddMenu`, and hydrate `gearStore` in `bootstrap.ts`.
+8. `app.json`: add the `expo-image-picker` plugin and the `CAMERA` Android permission.
 
 **Allowed files**
-`package.json`, `package-lock.json`, `src/storage/gearRepository.ts`, `src/store/{gearStore,bootstrap}.ts`, `src/navigation/RootNavigator.tsx`, `src/screens/gear/{GearLogScreen,GearFormScreen}.tsx`, `src/components/common/{Button,TextField,OptionPicker,EmptyState,ConfirmDialog,SectionHeader}.tsx`, `src/components/gear/{GearListItem,WeightSummaryCard,CategoryBreakdownList}.tsx`, `src/__tests__/storage/gearRepository.test.ts`, `src/__tests__/store/gearStore.test.ts`.
+`app.json`, `src/storage/{gearRepository,photoStorage}.ts`, `src/services/imageService.ts`, `src/store/{gearStore,bootstrap}.ts`, `src/utils/weight.ts`, `src/navigation/{RootNavigator,QuickAddMenu}.tsx`, `src/screens/gear/{GearLockerScreen,GearFormScreen}.tsx`, `src/components/common/{Button,TextField,OptionPicker,EmptyState,ConfirmDialog,SectionHeader}.tsx`, `src/components/gear/{GearListItem,CategorySummaryCard,WeightSummaryCard,CategoryBreakdownList,PhotoPickerHeader}.tsx`, `src/__tests__/storage/{gearRepository,photoStorage}.test.ts`, `src/__tests__/store/gearStore.test.ts`, `src/__tests__/utils/weight.test.ts`.
 
 **Tests added**
-- `gearRepository.test.ts`: create returns an id and timestamps. List returns inserted items after re-reading (persistence). Update changes fields and `updatedAt`. Delete removes the row. Invalid data surfaces a DB error.
-- `gearStore.test.ts` (with `__setDbForTests`): `add` appends the persisted item. `update` and `remove` update state. A failed write leaves state unchanged and sets `lastError`. A new store `hydrate()` after writes returns the same items (restart simulation). `useWeightSummary` recalculation is exercised through `computeWeightSummary(store.getState().items)` after add, update, and remove.
+- `gearRepository.test.ts`: create returns an id and timestamps. List returns inserted items after re-reading, including brand, notes and photo path. Update changes fields and `updatedAt`. Delete removes the row. Invalid data surfaces a DB error.
+- `photoStorage.test.ts` (`expo-file-system` mocked with an in-memory fake): `importPhoto` returns a relative `<folder>/…` path and the copy exists with non-zero size. `deletePhoto` on a missing file does not throw. `resolvePhotoUri` is built from `Paths.document`.
+- `gearStore.test.ts` (`__setDbForTests`, `photoStorage` mocked): `add`, `update`, `remove` update state. A failed write leaves state unchanged, sets `lastError` and deletes the newly imported photo. Replacing or deleting removes the old photo. A new `hydrate()` returns the same items (restart simulation). `computeWeightSummary` over store items is correct after add, update, and remove.
+- `weight.test.ts`: `formatItemWeight(954) === "954 g"`, `formatItemWeight(1170) === "1.17 kg"`, `countByCategory` counts per category.
 
-**Done when:** gating commands pass. Manual: add, edit, and delete gear; totals change instantly; items survive an app restart.
+**Done when:** gating commands pass. Manual: add, edit, and delete gear with and without a photo; totals change instantly; items and photos survive an app restart.
 
 ---
 
-### Step 4 – Epic 2: Packing Checklist (US 2.1, 2.2)
-**Goal:** Trip loadout selection, check-off, live Packed vs Planned, and closing the cross-epic US 1.3 requirement.
+### Step 4 – Epic 2: My Packs (US 2.1, 2.2, 2.3)
+**Goal:** Multiple packs with their own gear, check-off state, totals and category bar, closing the cross-epic US 1.3 requirement.
+
+**Visual reference:** `references/packs-list.jpg` (pill header, rounded pack cards, segmented category bar, floating bottom navigation). Read it before building the UI; §5.1 applies. Pack detail has no screenshot: reuse the same header, cards and bar.
 
 **Actions**
-1. `utils/loadout.ts`: `selectTripLoadout(rows, gearItems): TripLoadoutSummary`.
-2. `tripRepository.ts`: `getActiveTrip`, `listTripItems(tripId)`, `addItem(tripId, gearId)` (idempotent via `INSERT OR IGNORE`), `removeItem`, `setPacked(tripId, gearId, packed)`.
-3. `tripStore.ts`: `trip`, `rows`, `hydrate`, `setItemInTrip`, `togglePacked`, `dropGear`. `tripSelectors.ts`: `useTripLoadout()`.
-4. Modify `gearStore.remove` to call `tripStore.getState().dropGear(id)` after the DB delete succeeds.
-5. UI: `TripPackScreen`, `SelectGearScreen`, `ChecklistRow`, `PackProgressBar`. Register `SelectGear`. `bootstrap.ts` hydrates `tripStore`.
+1. `utils/packSummary.ts`: `summarizePack(rows, gearItems): PackSummary`, and `validatePackInput` for name and description limits.
+2. `storage/packRepository.ts`: `listPacks` (oldest first), `createPack(input)`, `updatePack(id, input)`, `deletePack(id)`, `listPackItems()` (all packs), `addItem(packId, gearId)` (idempotent via `INSERT OR IGNORE`), `removeItem`, `setPacked(packId, gearId, packed)`.
+3. `store/packStore.ts`: `packs`, `rows`, `lastError`, `hydrate`, `create`, `update`, `remove`, `setItemInPack`, `togglePacked`, `dropGear`. `store/packSelectors.ts`: `usePackLoadout(packId)`, `usePackSummaries()`.
+4. Modify `gearStore.remove` to call `packStore.getState().dropGear(id)` after the DB delete succeeds.
+5. `PacksListScreen`: one `PackCard` per pack (name, description if set, total in large kg, "N items · base X.XX", `CategoryBar`); an empty pack shows "0.00 kg", "0 items" and no bar. Empty state when there are no packs. Tap opens `PackDetail`.
+6. `PackFormScreen` (create/edit, delete behind a confirm), `PackDetailScreen` (§5 table) and `SelectGearScreen`, with `ChecklistRow` and `PackProgressBar`.
+7. Register `PackForm`, `PackDetail`, `SelectGear`; enable "New pack" in `QuickAddMenu`; hydrate `packStore` in `bootstrap.ts`.
 
 **Allowed files**
-`src/utils/loadout.ts`, `src/storage/tripRepository.ts`, `src/store/{tripStore,tripSelectors,gearStore,bootstrap}.ts`, `src/navigation/RootNavigator.tsx`, `src/screens/trip/{TripPackScreen,SelectGearScreen}.tsx`, `src/components/trip/{ChecklistRow,PackProgressBar}.tsx`, `src/__tests__/utils/loadout.test.ts`, `src/__tests__/storage/tripRepository.test.ts`, `src/__tests__/store/tripStore.test.ts`.
+`src/utils/packSummary.ts`, `src/storage/packRepository.ts`, `src/store/{packStore,packSelectors,gearStore,bootstrap}.ts`, `src/navigation/{RootNavigator,QuickAddMenu}.tsx`, `src/screens/packs/{PacksListScreen,PackDetailScreen,PackFormScreen,SelectGearScreen}.tsx`, `src/components/packs/{PackCard,CategoryBar,ChecklistRow,PackProgressBar}.tsx`, `src/__tests__/utils/packSummary.test.ts`, `src/__tests__/storage/packRepository.test.ts`, `src/__tests__/store/{packStore,gearStore}.test.ts`.
 
 **Tests added**
-- `loadout.test.ts`: planned and packed grams and counts are correct. Orphan rows are ignored. An empty loadout gives zeros. Changing a gear weight in the input changes planned and packed totals.
-- `tripRepository.test.ts`: add is idempotent (no duplicate). `setPacked` persists. Deleting the gear item through `gearRepository.deleteGear` cascades to `trip_items`.
-- `tripStore.test.ts`: `setItemInTrip` on and off. `togglePacked` updates the state, and a fresh `hydrate()` returns the persisted state (restart simulation). After `gearStore.remove(id)`, the row disappears from `tripStore.rows` and from the selector result.
+- `packSummary.test.ts`: planned, packed and base grams and counts are correct. Orphan rows are ignored. An empty pack gives zeros and no segments. Segments are the top 4 categories by weight plus the combined rest. Changing a gear weight changes the totals. Blank or over-long pack names are rejected.
+- `packRepository.test.ts`: create, update, delete persist. Add is idempotent. `setPacked` in one pack does not affect another. Deleting a pack or a gear item cascades to `pack_items`.
+- `packStore.test.ts`: two packs keep independent items and packed state, also after a fresh `hydrate()`. Removing a pack removes its rows only. After `gearStore.remove(id)`, the row disappears from every pack. A failed write leaves state unchanged and sets `lastError`.
 
-**Done when:** gating commands pass. Manual: toggle items into the trip, check items off, and see Packed vs Planned update live; edit a gear weight and see the trip totals follow; delete in-trip gear and see it vanish.
+**Done when:** gating commands pass. Manual: create two packs, add gear to both, check items off in one, edit a gear weight and see both follow, delete a pack and confirm the gear remains.
 
 ---
 
 ### Step 5 – Epic 3 (part 1): Sidequest generator (US 3.1)
 **Goal:** Bundled quest pool, generate and reroll, accept one active quest, and persist it.
 
-**Actions**
+**Actions** (`SidequestsScreen` keeps its `PillHeader` and leaves room for the floating bar, §5.1)
 1. `data/sidequests.json`: **24** quests (`q-001`…`q-024`) across the six themes. `data/sidequests.ts`: typed export `SIDEQUEST_POOL: Sidequest[]` with a runtime guard.
 2. `utils/questPicker.ts`: `pickRandomQuest(pool, excludeIds, rng?)`.
 3. `questRepository.ts`: `getActiveQuest`, `setActiveQuest(sidequestId, acceptedAt)` (upsert on `id = 1`), `clearActiveQuest`.
@@ -640,20 +709,19 @@ Each step is one `/implement DESIGN.md <n>` run. A step is **complete** only whe
 **Goal:** Complete a quest with a camera or gallery photo, persist it safely, and browse the journal.
 
 **Actions**
-1. `npx expo install expo-file-system expo-image-picker expo-location`. In `app.json`, add the `expo-image-picker` and `expo-location` plugins and the Android permissions from the earlier design (`CAMERA`, `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`).
-2. `photoStorage.ts` (modern `File`/`Directory`/`Paths`, see §6.6).
-3. `imageService.ts`: `pickFromCamera()`, `pickFromGallery()` (both use `mediaTypes: ['images']` and `quality: PHOTO_QUALITY`, return `{ uri } | null` for cancel, and map a denied camera permission to a typed result), and `recoverPendingPhoto()`.
-4. `locationService.ts`: `getCoordsOrNull()` (§6.6).
-5. `journalRepository.ts`: `listEntries()` (newest first), `getEntry(id)`, `insertEntryAndClearActiveQuest(input)` (single transaction).
-6. `completeQuestService.ts`: `completeQuest({ sidequest, sourceUri, note, coords })` implements the ordering and rollback in §6.6.
-7. `journalStore.ts`: `entries`, `hydrate`, `addEntry`. Wire `bootstrap.ts`.
-8. UI: `CompleteQuestScreen`, `JournalScreen`, `JournalDetailScreen`, `JournalCard`. Enable the Complete button in `SidequestsScreen` to navigate to `CompleteQuest`. Register `CompleteQuest` and `JournalDetail` in `RootNavigator`.
+1. `app.json`: add the `expo-location` plugin and the Android permissions `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`. (`expo-image-picker` and `CAMERA` were added in Step 3.)
+2. Reuse `photoStorage.ts` and `imageService.ts` from Step 3 (folder `'journal'`); do not duplicate them.
+3. `locationService.ts`: `getCoordsOrNull()` (§6.6).
+4. `journalRepository.ts`: `listEntries()` (newest first), `getEntry(id)`, `insertEntryAndClearActiveQuest(input)` (single transaction).
+5. `completeQuestService.ts`: `completeQuest({ sidequest, sourceUri, note, coords })` implements the ordering and rollback in §6.6.
+6. `journalStore.ts`: `entries`, `hydrate`, `addEntry`. Wire `bootstrap.ts`.
+7. UI in the §5.1 style: `CompleteQuestScreen`, `JournalScreen`, `JournalDetailScreen`, `JournalCard`. Enable the Complete button in `SidequestsScreen` to navigate to `CompleteQuest`. Register `CompleteQuest` and `JournalDetail` in `RootNavigator`.
 
 **Allowed files**
-`package.json`, `package-lock.json`, `app.json`, `src/storage/{photoStorage,journalRepository}.ts`, `src/services/{imageService,locationService,completeQuestService}.ts`, `src/store/{journalStore,bootstrap}.ts`, `src/navigation/RootNavigator.tsx`, `src/screens/quests/{SidequestsScreen,CompleteQuestScreen}.tsx`, `src/screens/journal/{JournalScreen,JournalDetailScreen}.tsx`, `src/components/journal/JournalCard.tsx`, `src/__tests__/storage/{journalRepository,photoStorage}.test.ts`, `src/__tests__/store/journalStore.test.ts`, `src/__tests__/services/{locationService,completeQuestService}.test.ts`.
+`app.json`, `src/storage/journalRepository.ts`, `src/services/{locationService,completeQuestService}.ts`, `src/store/{journalStore,bootstrap}.ts`, `src/navigation/RootNavigator.tsx`, `src/screens/quests/{SidequestsScreen,CompleteQuestScreen}.tsx`, `src/screens/journal/{JournalScreen,JournalDetailScreen}.tsx`, `src/components/journal/JournalCard.tsx`, `src/__tests__/storage/journalRepository.test.ts`, `src/__tests__/store/journalStore.test.ts`, `src/__tests__/services/{locationService,completeQuestService}.test.ts`.
 
 **Tests added**
-- `photoStorage.test.ts` (`expo-file-system` mocked with an in-memory fake): `importPhoto` returns a relative `journal/…` path and the copy exists with non-zero size. `deletePhoto` on a missing file does not throw. `resolvePhotoUri` is built from `Paths.document`.
+
 - `locationService.test.ts` (`expo-location` mocked): granted returns coordinates. Denied returns `null` and does not call the position APIs. `canAskAgain === false` means no re-prompt. A timeout, or a thrown error, returns `null`.
 - `journalRepository.test.ts`: insert stores the snapshot fields and nullable coordinates. `listEntries` is newest first. The insert and the `active_quest` delete are atomic (a forced failure leaves the quest in place and no journal row).
 - `completeQuestService.test.ts`: with coordinates the entry has them. With `null` coordinates the entry saves without them. On DB failure the copied photo is deleted and the active quest remains. On success the active quest is cleared and the entry has the current timestamp.
@@ -680,7 +748,7 @@ Step 1 establishes both commands, so they work from Step 1 onward. `npm test` ru
 ### 8.2 What is tested automatically
 | Layer | Approach |
 |---|---|
-| Pure logic (weights, validation, loadout, picker, dates) | Direct unit tests, with the RNG injected |
+| Pure logic (weights, validation, pack summary, picker, dates) | Direct unit tests, with the RNG injected |
 | SQL schema, constraints, cascades, repositories | In-memory SQLite through the `Db` adapter (`better-sqlite3`), covering the real SQL and the real `CHECK` and `FOREIGN KEY` behavior |
 | Stores | Run against the test DB through `__setDbForTests`. A "restart" is simulated by re-creating the store state and calling `hydrate()` |
 | Device integrations (file system, picker, location) | `jest.mock` of the Expo modules. Services are thin and have injectable boundaries |
@@ -699,13 +767,14 @@ Run on the Android emulator or Expo Go after each step. It is reported by the ve
 
 | Story | Key acceptance criterion (SPEC) | Step | Implementation modules | Automated tests |
 |---|---|---|---|---|
-| **US 1.1** Add Gear Item | Name non-empty, weight > 0, item appears and persists | 1, 3 | `utils/validation.ts`, `storage/gearRepository.ts`, `store/gearStore.ts`, `screens/gear/GearFormScreen.tsx` | `utils/validation.test.ts`, `storage/gearRepository.test.ts`, `store/gearStore.test.ts` (persist and hydrate) |
-| **US 1.2** Weight Breakdown | Base/Consumable/Worn totals by category in g and kg, instant recalculation | 1, 3 | `utils/weight.ts`, `useWeightSummary` in `gearStore.ts`, `components/gear/{WeightSummaryCard,CategoryBreakdownList}.tsx` | `utils/weight.test.ts`, `store/gearStore.test.ts` (recompute after add/update/remove) |
-| **US 1.3** Edit & Delete | Updates reach the Gear Log and linked packing-list totals immediately | 3, 4 | `gearRepository.updateGear/deleteGear`, `gearStore.update/remove`, FK `ON DELETE CASCADE`, `tripStore.dropGear` | `storage/gearRepository.test.ts`, `storage/migrations.test.ts` (cascade), `storage/tripRepository.test.ts` (cascade), `store/tripStore.test.ts` (drop after delete), `utils/loadout.test.ts` (weight edit propagates) |
-| **US 2.1** Select Gear for Trip | Toggle which gear items belong to the trip | 4 | `storage/tripRepository.ts`, `store/tripStore.ts`, `screens/trip/SelectGearScreen.tsx` | `storage/tripRepository.test.ts`, `store/tripStore.test.ts` |
-| **US 2.2** Check-off | Live packed count and weight vs planned, persisted offline | 4 | `utils/loadout.ts`, `store/tripSelectors.ts`, `components/trip/{ChecklistRow,PackProgressBar}.tsx`, `screens/trip/TripPackScreen.tsx` | `utils/loadout.test.ts`, `store/tripStore.test.ts` (toggle and hydrate) |
+| **US 1.1** Add Gear Item | Name non-empty, weight > 0 in g or kg; optional brand, notes, photo; persists | 1, 2, 3 | `utils/validation.ts`, `storage/{gearRepository,photoStorage}.ts`, `store/gearStore.ts`, `screens/gear/GearFormScreen.tsx` | `utils/validation.test.ts`, `storage/{gearRepository,photoStorage}.test.ts`, `store/gearStore.test.ts` |
+| **US 1.2** Weight Breakdown | Base/Consumable/Worn totals by category in g and kg, instant recalculation | 1, 3 | `utils/weight.ts`, `useWeightSummary`, `components/gear/{CategorySummaryCard,WeightSummaryCard,CategoryBreakdownList}.tsx` | `utils/weight.test.ts`, `store/gearStore.test.ts` |
+| **US 1.3** Edit & Delete | Updates reach the Gear Locker and every pack immediately | 3, 4 | `gearStore.update/remove`, FK `ON DELETE CASCADE`, `packStore.dropGear` | `storage/{gearRepository,migrations,packRepository}.test.ts`, `store/packStore.test.ts`, `utils/packSummary.test.ts` |
+| **US 2.1** Manage Packs | Create, view, edit, switch, delete packs; cards show count, total, base, category bar | 4 | `storage/packRepository.ts`, `store/{packStore,packSelectors}.ts`, `screens/packs/{PacksList,PackForm,PackDetail}Screen.tsx` | `storage/packRepository.test.ts`, `store/packStore.test.ts`, `utils/packSummary.test.ts` |
+| **US 2.2** Select Gear for a Pack | Toggle which gear items belong to each pack | 4 | `store/packStore.ts`, `screens/packs/SelectGearScreen.tsx` | `storage/packRepository.test.ts`, `store/packStore.test.ts` |
+| **US 2.3** Check-off | Live packed count and weight vs planned, persisted per pack | 4 | `utils/packSummary.ts`, `components/packs/{ChecklistRow,PackProgressBar}.tsx`, `screens/packs/PackDetailScreen.tsx` | `utils/packSummary.test.ts`, `store/packStore.test.ts` |
 | **US 3.1** Generate & Reroll | Random title and description, reroll differs, one active quest | 5 | `data/sidequests.*`, `utils/questPicker.ts`, `storage/questRepository.ts`, `store/questStore.ts`, `screens/quests/SidequestsScreen.tsx` | `data/sidequestsData.test.ts`, `utils/questPicker.test.ts`, `storage/questRepository.test.ts`, `store/questStore.test.ts` |
-| **US 3.2** Complete with Photo | Camera or gallery, date/time, optional GPS, saved entry; GPS denial does not block | 6 | `services/{imageService,locationService,completeQuestService}.ts`, `storage/{photoStorage,journalRepository}.ts`, `screens/quests/CompleteQuestScreen.tsx` | `services/locationService.test.ts`, `services/completeQuestService.test.ts`, `storage/photoStorage.test.ts`, `storage/journalRepository.test.ts` |
+| **US 3.2** Complete with Photo | Camera or gallery, date/time, optional GPS, saved entry; GPS denial does not block | 3, 6 | `services/{imageService,locationService,completeQuestService}.ts`, `storage/{photoStorage,journalRepository}.ts`, `screens/quests/CompleteQuestScreen.tsx` | `services/{locationService,completeQuestService}.test.ts`, `storage/{photoStorage,journalRepository}.test.ts` |
 | **US 3.3** View Photo Journal | Chronological cards (thumbnail, title, date, optional coordinates) that persist | 6 | `store/journalStore.ts`, `screens/journal/{JournalScreen,JournalDetailScreen}.tsx`, `components/journal/JournalCard.tsx` | `store/journalStore.test.ts`, `storage/journalRepository.test.ts` (ordering, persistence) |
 | Cross-cutting: Offline-first, modern Expo APIs | No network use; no deprecated APIs | 1–6 | whole codebase | `noDeprecatedApis.test.ts`; manual airplane-mode run (Step 6) |
 
@@ -722,9 +791,9 @@ Run on the Android emulator or Expo Go after each step. It is reported by the ve
 | 5 | **`better-sqlite3` native build or Jest environment problems.** | Fallback is `sql.js` or a per-file `@jest-environment node` docblock, both limited to the test helper (§8.3). |
 | 6 | **No UI-level automated tests.** | Deliberate: it avoids extra dependencies. Logic is kept out of components, and manual checks are listed per step. |
 | 7 | **Integer-gram weights.** Decimal grams (e.g. `12.5`) are rejected. | Keeps sums exact. Trivial to relax later with a new migration. |
-| 8 | **Single hard-coded active trip.** | Matches SPEC v1. The `trips` table keeps multi-trip support cheap. |
+| 8 | **Scope changed after Step 1** (multi-pack, new gear fields). | Step 2 updates the Step 1 types on purpose. No data migration is needed because no schema had been created. |
 | 9 | **Journal is append-only** (no edit or delete). | Not required by SPEC. Adding delete would also have to remove the photo file. |
 | 10 | **Large camera photos in list views.** | Pick quality is 0.7 and Android downsamples to view size. A thumbnail pipeline is a post-v1 optimization. |
 | 11 | **Orphaned photo files** after a crash between copy and insert. | The rollback in `completeQuestService` handles caught errors. An optional startup sweep is deferred to post-v1. |
-| 12 | **Placeholders replaced across steps** (e.g. `GearLogScreen` is created in Step 2 and filled in Step 3). | Every such file is listed under both steps' Allowed files, so the verifier sees the re-touch as in-scope. |
+| 12 | **Placeholders replaced across steps** (e.g. `GearLockerScreen` is created in Step 2 and filled in Step 3). | Every such file is listed under both steps' Allowed files, so the verifier sees the re-touch as in-scope. |
 | 13 | **`app.json` and `package.json` are touched in several steps.** | Each step lists exactly which dependency or plugin it may add. The verifier checks the diff against that list. |
