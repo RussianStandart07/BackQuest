@@ -31,7 +31,8 @@
       "expo-splash-screen",
       "expo-font",
       ["expo-image-picker", { "microphonePermission": false }],
-      "expo-location"
+      "expo-location",
+      "expo-sharing"
     ]
   }
 }

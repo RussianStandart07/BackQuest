@@ -25,7 +25,9 @@ export async function importPhoto(
   ext: string = extensionOf(sourceUri),
 ): Promise<string> {
   ensureDir(folder);
-  const name = uniqueName(ext);
+  let name = uniqueName(ext);
+  // A taken name would make the copy fail, and the cleanup below would delete that other photo.
+  while (new File(Paths.document, folder, name).exists) name = uniqueName(ext);
   const relativePath = `${folder}/${name}`;
   const destination = new File(Paths.document, folder, name);
   try {

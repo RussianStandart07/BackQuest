@@ -7,7 +7,7 @@ import { useQuestStore } from './questStore';
 import { useSettingsStore } from './settingsStore';
 
 /** Loads every store from the database; settings first, as they decide how the rest looks. */
-async function hydrateAll(): Promise<void> {
+export async function hydrateAll(): Promise<void> {
   await useSettingsStore.getState().hydrate();
   await useGearStore.getState().hydrate();
   await usePackStore.getState().hydrate();

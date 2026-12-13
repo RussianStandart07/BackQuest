@@ -141,7 +141,7 @@ const MIGRATIONS: Migration[] = [
   { sql: MIGRATION_4 },
   { sql: MIGRATION_5 },
 ];
-const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 5;
 
 /** Applies each missing version in order. A no-op when the database is up to date. */
 export async function migrate(db: Db): Promise<void> {

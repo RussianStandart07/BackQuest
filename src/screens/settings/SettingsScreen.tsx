@@ -5,6 +5,7 @@ import { OptionPicker } from '@/components/common/OptionPicker';
 import { PillHeader } from '@/components/common/PillHeader';
 import { Screen } from '@/components/common/Screen';
 import { SectionHeader } from '@/components/common/SectionHeader';
+import { BackupCard } from '@/components/settings/BackupCard';
 import { DailyCaloriesSetting } from '@/components/settings/DailyCaloriesSetting';
 import { DefaultCategoriesSetting } from '@/components/settings/DefaultCategoriesSetting';
 import {
@@ -113,6 +114,10 @@ export function SettingsScreen({
             />
           </View>
         </View>
+
+        <SectionHeader title="Data" />
+        {/* The reset drops every screen that shows old data and lands on My Packs. */}
+        <BackupCard onRestored={() => navigation.reset({ index: 0, routes: [{ name: 'Tabs' }] })} />
       </ScrollView>
     </Screen>
   );

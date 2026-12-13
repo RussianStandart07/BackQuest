@@ -5,3 +5,4 @@ export type * from './pack';
 export type * from './settings';
 export type * from './sidequest';
 export type * from './weight';
+export type * from './backup';

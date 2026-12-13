@@ -66,7 +66,7 @@ describe('the Settings pill', () => {
 });
 
 describe('SettingsScreen', () => {
-  it('has a back header, the three cards and no data card yet', async () => {
+  it('has a back header and the cards', async () => {
     await renderSettings();
 
     expect(screen.getByRole('header', { name: 'Settings' })).toBeOnTheScreen();
@@ -74,7 +74,7 @@ describe('SettingsScreen', () => {
     expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull();
     expect(screen.getByText('Units & display')).toBeOnTheScreen();
     expect(screen.getByText('Defaults')).toBeOnTheScreen();
-    expect(screen.queryByText(/backup/i)).toBeNull();
+    expect(screen.getByText('Data')).toBeOnTheScreen();
     for (const label of [
       'Weight format: Metric (g / kg)',
       'Pack order: Newest first',
