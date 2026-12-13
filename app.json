@@ -37,9 +37,20 @@
         }
       ],
       "expo-font",
-      ["expo-image-picker", { "microphonePermission": false }],
+      [
+        "expo-image-picker",
+        {
+          "microphonePermission": false
+        }
+      ],
       "expo-location",
       "expo-sharing"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "9ac65758-7ad4-47f6-a454-77d2843dae61"
+      }
+    },
+    "owner": "russian_standart"
   }
 }
