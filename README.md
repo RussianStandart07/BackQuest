@@ -7,6 +7,7 @@ An offline-first Android app for backpackers: plan your gear and pack weight, ta
 - [Features](#features)
 - [Tech stack and architecture](#tech-stack-and-architecture)
 - [Development](#development)
+- [License](#license)
 
 ## Overview
 
@@ -27,10 +28,10 @@ BackQuest combines three things a hiker usually keeps apart:
 
 The app is for **Android**.
 
-> If the [Releases page](https://github.com/RussianStandart07/BackQuest/releases) is empty, no APK has been published yet. You can [build one yourself](#build-an-android-apk).
+**[Download BackQuest-v1.0.0.apk](https://github.com/RussianStandart07/BackQuest/releases/download/v1.0.0/BackQuest-v1.0.0.apk)** (about 85 MB) · [release notes](https://github.com/RussianStandart07/BackQuest/releases/tag/v1.0.0)
 
-1. On your Android phone, open <https://github.com/RussianStandart07/BackQuest/releases>.
-2. Open the latest release and, under **Assets**, tap `BackQuest-v1.0.0.apk`.
+1. On your Android phone, open <https://github.com/RussianStandart07/BackQuest/releases/tag/v1.0.0>.
+2. Under **Assets**, tap `BackQuest-v1.0.0.apk`.
 3. Open the downloaded file from the notification or your **Downloads** folder.
 4. If Android blocks the installation, tap **Settings** in the prompt and turn on **Allow from this source** for the app you downloaded with (your browser or file manager). You can also find this under **Settings → Apps → Special app access → Install unknown apps**. Menu names differ between phone makers.
 5. Go back, tap **Install**, then **Open**.
@@ -241,3 +242,7 @@ The first build asks to generate an Android signing key. Keep using that key: An
 To publish a release, download the APK from the build page, rename it to `BackQuest-v1.0.0.apk` and attach it to a new release on GitHub.
 
 The APK keeps its own data, separate from Expo Go. Use [full backup and restore](#full-backup-and-restore) to move data between them.
+
+## License
+
+BackQuest is released under the [MIT License](LICENSE). Copyright (c) 2026 RussianStandart07.
