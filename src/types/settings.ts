@@ -10,7 +10,6 @@ export interface Settings {
   packingMode: 'checklist' | 'edit';                              // 'checklist'
   currency: 'EUR' | 'USD' | 'GBP' | 'CZK';                        // 'EUR'
   defaultCategories: GearCategory[];                              // all 7; never empty
-  dailyCalories: number;                                          // 2500; integer 500..10000
 }
 
 export type WeightFormat = Settings['weightFormat'];

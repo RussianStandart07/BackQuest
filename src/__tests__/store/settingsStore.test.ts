@@ -3,7 +3,6 @@ import { __setDbForTests } from '@/storage/database';
 import { migrate } from '@/storage/migrations';
 import type { Db } from '@/storage/types';
 import { useSettingsStore } from '@/store/settingsStore';
-import { parseCaloriesInput } from '@/utils/settings';
 
 import { createTestDb } from '../helpers/testDb';
 
@@ -56,23 +55,8 @@ describe('settingsStore', () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
 
     expect(await state().setSetting('defaultCategories', [])).toBe(false);
-    expect(await state().setSetting('dailyCalories', 100)).toBe(false);
 
     expect(state().settings).toEqual(DEFAULT_SETTINGS);
     expect(await db.getAllAsync('SELECT * FROM settings')).toEqual([]);
-  });
-});
-
-describe('parseCaloriesInput', () => {
-  it.each([
-    ['500', 500],
-    [' 10000 ', 10000],
-    ['499', null],
-    ['10001', null],
-    ['2500.5', null],
-    ['-600', null],
-    ['', null],
-  ])('reads %p as %p', (text, value) => {
-    expect(parseCaloriesInput(text)).toBe(value);
   });
 });

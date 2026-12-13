@@ -549,7 +549,6 @@ export interface Settings {
   packingMode: 'checklist' | 'edit';                             // 'checklist'
   currency: 'EUR' | 'USD' | 'GBP' | 'CZK';                       // 'EUR'
   defaultCategories: GearCategory[];                             // all 7; never empty
-  dailyCalories: number;                                         // 2500; integer 500..10000
 }
 ```
 
@@ -1001,7 +1000,7 @@ No package or `app.json` change. Pack cards, the selection screen and the journa
 
 #### A. Settings storage and screen
 1. `types/settings.ts`, migration 5 (§4.3.4, `SCHEMA_VERSION = 5`), `storage/settingsRepository.ts`, `store/settingsStore.ts` (defaults, write-through like the other stores). `bootstrap` hydrates settings first.
-2. `PillHeader` gains an optional left `⋮` pill (accessibility label "Settings"), passed only by the four tab screens. Route `Settings: undefined`. `screens/settings/SettingsScreen.tsx` has the header with a back pill reading **Settings**, then cards: toggles (Dark mode, Group gear by category, Pin summary cards); **UNITS & DISPLAY**; **DEFAULTS**. The **DATA** card is added in Step 11. Each picker row shows its current value and opens a modal. No "PRO" labels.
+2. `PillHeader` gains an optional `⋮` pill at the far right, after any action pill (accessibility label "Settings"), passed only by the four tab screens. Route `Settings: undefined`. `screens/settings/SettingsScreen.tsx` has the header with a back pill reading **Settings**, then cards: toggles (Dark mode, Group gear by category, Pin summary cards); **UNITS & DISPLAY**; **DEFAULTS**. The **DATA** card is added in Step 11. Each picker row shows its current value and opens a modal. No "PRO" labels.
 
 #### B. Display preferences
 | Setting | Behaviour |
@@ -1015,7 +1014,6 @@ No package or `app.json` change. Pack cards, the selection screen and the journa
 | Packing mode | Pack Detail. `checklist`: as today. `edit`: rows have a remove-from-pack button instead of a checkbox; the gear itself is not deleted and packed state of other rows is kept. |
 | Currency | `formatPrice(value, currency)`: `€149.90`, `$149.90`, `£149.90`, `149.90 Kč`. No conversion; stored numbers are unchanged. The form label and value lines follow. |
 | Default categories | When fewer than 7 are selected, Select gear opens on a "My categories" chip that shows only those; "All" and the single-category chips remain. |
-| Daily calories | Stored and backed up only. Gear has no calorie field, so nothing else reads it yet. |
 
 Dark palette: background `#101B1F`, headerPill `#2F5F69`, tabBar `#24505A`, tabActive `#3C7380`, primary `#5BB3C2`, accent `#8FD6E0`, text `#E6F2F4`, textMuted `#93ABB1`, cardBorder `#27383E`, itemCard `#17303A`, panel `#1C2A30`, field `#16252B`. Category colors are the same in both themes; text on them uses a fixed `onCategory: '#15272B'`, and the category summary bars keep a white track with that text in both.
 

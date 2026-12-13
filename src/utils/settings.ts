@@ -3,8 +3,6 @@ import {
   CURRENCY_SYMBOLS,
   DEFAULT_SETTINGS,
   GEAR_VIEW_LABELS,
-  MAX_DAILY_CALORIES,
-  MIN_DAILY_CALORIES,
   PACK_ORDER_LABELS,
   PACKING_MODE_LABELS,
   WEIGHT_FORMAT_LABELS,
@@ -30,14 +28,6 @@ const categories: Reader<GearCategory[]> = (value) => {
   return GEAR_CATEGORIES.filter((category) => value.includes(category));
 };
 
-const calories: Reader<number> = (value) =>
-  typeof value === 'number' &&
-  Number.isInteger(value) &&
-  value >= MIN_DAILY_CALORIES &&
-  value <= MAX_DAILY_CALORIES
-    ? value
-    : undefined;
-
 const READERS: { [K in keyof Settings]: Reader<Settings[K]> } = {
   darkMode: flag,
   groupByCategory: flag,
@@ -48,7 +38,6 @@ const READERS: { [K in keyof Settings]: Reader<Settings[K]> } = {
   packingMode: oneOf(PACKING_MODE_LABELS),
   currency: oneOf(CURRENCY_SYMBOLS),
   defaultCategories: categories,
-  dailyCalories: calories,
 };
 
 export function isSettingKey(key: string): key is keyof Settings {
@@ -60,11 +49,4 @@ export function readSetting<K extends keyof Settings>(
   value: unknown,
 ): Settings[K] | undefined {
   return READERS[key](value);
-}
-
-/** Parses the text of the daily calories field; null when it is not an allowed number. */
-export function parseCaloriesInput(text: string): number | null {
-  const trimmed = text.trim();
-  if (!/^\d+$/.test(trimmed)) return null;
-  return calories(Number(trimmed)) ?? null;
 }

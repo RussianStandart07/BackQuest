@@ -2,9 +2,6 @@ import type { Currency, PackOrder, Settings, WeightFormat } from '@/types';
 
 import { GEAR_CATEGORIES } from './gear';
 
-export const MIN_DAILY_CALORIES = 500;
-export const MAX_DAILY_CALORIES = 10_000;
-
 export const DEFAULT_SETTINGS: Settings = {
   darkMode: false,
   groupByCategory: false,
@@ -15,7 +12,6 @@ export const DEFAULT_SETTINGS: Settings = {
   packingMode: 'checklist',
   currency: 'EUR',
   defaultCategories: [...GEAR_CATEGORIES],
-  dailyCalories: 2500,
 };
 
 // The labels of every allowed value. Records, so that the compiler rejects a missing one.

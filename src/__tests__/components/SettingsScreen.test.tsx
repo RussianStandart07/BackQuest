@@ -82,7 +82,6 @@ describe('SettingsScreen', () => {
       'Packing mode: Checklist',
       'Currency: EUR (€)',
       'Default categories: All categories',
-      'Daily calories: 2500 kcal',
     ]) {
       expect(screen.getByLabelText(label)).toBeOnTheScreen();
     }
@@ -200,23 +199,5 @@ describe('SettingsScreen', () => {
 
     await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Shelter' })).toBeChecked());
     expect(screen.getByText('Could not save the setting.')).toBeOnTheScreen();
-  });
-
-  it('writes a valid number of daily calories and rejects others', async () => {
-    await renderSettings();
-    await fireEvent.press(screen.getByLabelText('Daily calories: 2500 kcal'));
-    const field = screen.getByLabelText('Calories per day (kcal)');
-
-    await fireEvent.changeText(field, '400');
-    await press('Save');
-
-    expect(screen.getByText('Enter a whole number from 500 to 10000.')).toBeOnTheScreen();
-    expect(settings().dailyCalories).toBe(2500);
-
-    await fireEvent.changeText(field, '3200');
-    await press('Save');
-
-    await waitFor(() => expect(settings().dailyCalories).toBe(3200));
-    expect((await loadSettings()).dailyCalories).toBe(3200);
   });
 });

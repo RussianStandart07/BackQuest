@@ -31,7 +31,6 @@ describe('settingsRepository', () => {
       gearView: 'standard',
       packingMode: 'checklist',
       currency: 'EUR',
-      dailyCalories: 2500,
     });
     expect(DEFAULT_SETTINGS.defaultCategories).toHaveLength(7);
   });
@@ -41,14 +40,12 @@ describe('settingsRepository', () => {
     await saveSetting('currency', 'CZK');
     await saveSetting('currency', 'GBP');
     await saveSetting('defaultCategories', ['Shelter', 'Cooking']);
-    await saveSetting('dailyCalories', 3000);
 
     expect(await loadSettings()).toEqual({
       ...DEFAULT_SETTINGS,
       darkMode: true,
       currency: 'GBP',
       defaultCategories: ['Shelter', 'Cooking'],
-      dailyCalories: 3000,
     });
     expect(await db.getAllAsync("SELECT value FROM settings WHERE key = 'currency'")).toEqual([
       { value: '"GBP"' },
@@ -67,9 +64,6 @@ describe('settingsRepository', () => {
     ['defaultCategories', '[]'],
     ['defaultCategories', '["Shelter","Food"]'],
     ['defaultCategories', '"Shelter"'],
-    ['dailyCalories', '499'],
-    ['dailyCalories', '10001'],
-    ['dailyCalories', '2500.5'],
   ])('falls back to the default for %s = %s', async (key, value) => {
     await insert(key, value);
 
@@ -78,6 +72,7 @@ describe('settingsRepository', () => {
 
   it('ignores unknown keys and keeps the valid rows next to invalid ones', async () => {
     await insert('fontSize', '12');
+    await insert('dailyCalories', '3000'); // stored by earlier versions
     await insert('toString', '1');
     await insert('pinSummary', 'true');
     await insert('currency', 'broken');

@@ -6,7 +6,6 @@ import { PillHeader } from '@/components/common/PillHeader';
 import { Screen } from '@/components/common/Screen';
 import { SectionHeader } from '@/components/common/SectionHeader';
 import { BackupCard } from '@/components/settings/BackupCard';
-import { DailyCaloriesSetting } from '@/components/settings/DailyCaloriesSetting';
 import { DefaultCategoriesSetting } from '@/components/settings/DefaultCategoriesSetting';
 import {
   CURRENCY_SYMBOLS,
@@ -107,12 +106,6 @@ export function SettingsScreen({
               useSettingsStore.getState().setSetting('defaultCategories', value)
             }
           />
-          <View style={styles.divided}>
-            <DailyCaloriesSetting
-              value={settings.dailyCalories}
-              onChange={(value) => change('dailyCalories', value)}
-            />
-          </View>
         </View>
 
         <SectionHeader title="Data" />

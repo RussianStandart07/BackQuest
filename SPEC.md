@@ -74,7 +74,7 @@ The catalog emphasizes lower and mid-elevation ranges suited to multi-day backpa
 
 ### Epic 4: Settings & Backup
 * **US 4.1 – Settings:** As a hiker, I want to set how the app looks and behaves, so that it fits the way I pack.
-  * *Acceptance Criteria:* A top-left `⋮` button on the four main tabs opens **Settings**. It offers: dark mode, group gear by category, pin summary cards; weight format (`kg and g`, `Grams only`, `lb and oz`), pack order (alphabetical, heaviest, lightest, newest), gear view (standard or compact), packing mode (checklist or edit), currency (`€`, `$`, `£`, `Kč`; the symbol only, no conversion); default gear categories for adding gear to a pack; a default daily calorie target. Settings survive restarts. Every feature is unlocked.
+  * *Acceptance Criteria:* A top-right `⋮` button on the four main tabs opens **Settings**. It offers: dark mode, group gear by category, pin summary cards; weight format (`kg and g`, `Grams only`, `lb and oz`), pack order (alphabetical, heaviest, lightest, newest), gear view (standard or compact), packing mode (checklist or edit), currency (`€`, `$`, `£`, `Kč`; the symbol only, no conversion); default gear categories for adding gear to a pack. Settings survive restarts. Every feature is unlocked.
 * **US 4.2 – Full Backup:** As a hiker changing phones, I want to export everything, including photos, to one file, so that I lose nothing.
   * *Acceptance Criteria:* One backup file holds all gear, packs, the active quest, journal entries, settings and every referenced photo, and is offered through the system share sheet. Works offline.
 * **US 4.3 – Restore:** As a hiker on a new phone, I want to import that file, so that everything appears as before.
