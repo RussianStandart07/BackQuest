@@ -72,6 +72,17 @@ The catalog emphasizes lower and mid-elevation ranges suited to multi-day backpa
 
 ---
 
+### Step 12 additions: Custom Sidequests, Pack Tools, Progress & Identity
+* **US 3.6 – Custom Sidequests:** As a hiker, I want to create, edit and delete my own sidequests, so that the generator includes the trips I care about.
+  * *Acceptance Criteria:* **+ Custom Sidequest** on Sidequests opens a form (title, mountain range and region, elevation in m, distance in km and duration in days, difficulty, description). Custom quests are stored on the phone, join the generator, and can be edited or deleted. The bundled quests cannot be changed. Past journal entries keep their information after a quest is deleted.
+* **US 2.5 – Duplicate Pack:** A pack can be copied as "<name> (Copy)" with the same gear, all unchecked.
+* **US 2.6 – Uncheck All:** After a hike, one action unchecks every item in a pack.
+* **US 2.7 – Pack Notes:** A pack has optional notes and reminders (e.g. charge the powerbank, buy fuel).
+* **US 3.7 – Progress Summary:** The Journal shows completed hikes, total distance (km) and the highest point reached (m), from completed sidequests.
+* **App identity:** The installed app is named **BackQuest**, with its own launcher icon and splash screen.
+
+---
+
 ### Epic 4: Settings & Backup
 * **US 4.1 – Settings:** As a hiker, I want to set how the app looks and behaves, so that it fits the way I pack.
   * *Acceptance Criteria:* A top-right `⋮` button on the four main tabs opens **Settings**. It offers: dark mode, group gear by category, pin summary cards; weight format (`kg and g`, `Grams only`, `lb and oz`), pack order (alphabetical, heaviest, lightest, newest), gear view (standard or compact), packing mode (checklist or edit), currency (`€`, `$`, `£`, `Kč`; the symbol only, no conversion); default gear categories for adding gear to a pack. Settings survive restarts. Every feature is unlocked.

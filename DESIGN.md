@@ -12,7 +12,7 @@
 |---|---|
 | Spec path | `./SPEC.md` |
 | Design path | `./DESIGN.md` |
-| Invocation | `/implement DESIGN.md <step>` where `<step>` ∈ `1…11` |
+| Invocation | `/implement DESIGN.md <step>` where `<step>` ∈ `1…12` |
 | Step granularity | One numbered step in §7 = exactly one `/implement` run = one reviewable `git diff` |
 | Project root | The repository root *is* the Expo project root (`./package.json`, `./App.tsx`, `./src/…`). There is **no** `docs/` folder. |
 | Immutable files | `SPEC.md`, `DESIGN.md` (no step may touch them) |
@@ -33,6 +33,7 @@ Build an **offline-first Android MVP** of BackQuest (React Native + Expo SDK, Ty
 | Epic 1 – Gear Locker | US 1.1, 1.2, 1.3 | Gear CRUD (with optional brand, notes, photo), weight totals by classification and category |
 | Epic 2 – My Packs | US 2.1, 2.2, 2.3 | Multiple packs: create, view, edit, switch, delete; select gear per pack; check off with live Packed vs Planned weight |
 | Epic 3 – Sidequests & Journal | US 3.1, 3.2, 3.3 | Random quest generator with reroll, photo completion with date/time and optional GPS, chronological photo journal |
+| Polish (Step 12) | US 2.5, 2.6, 2.7, 3.6, 3.7 | Custom sidequests, pack duplicate / uncheck all / notes, progress summary, app icon and splash |
 | Settings (Step 10) | US 4.1 | Settings screen and display preferences |
 | Backup (Step 11) | US 4.2, 4.3 | Full backup and restore with photos |
 | Usability (Step 7) | US 1.4, 2.4, 3.4, 3.5 | Search and filters on all three lists, category colors, add/edit/delete journal entries |
@@ -551,6 +552,30 @@ export interface Settings {
   defaultCategories: GearCategory[];                             // all 7; never empty
 }
 ```
+
+#### 4.3.5 Migration 6 (Step 12): pack notes and custom sidequests
+`user_version` 5 → 6. No existing row is rewritten.
+
+```sql
+ALTER TABLE packs ADD COLUMN notes TEXT;
+CREATE TABLE custom_sidequests (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  title           TEXT    NOT NULL CHECK (length(trim(title)) > 0),
+  description     TEXT    NOT NULL CHECK (length(trim(description)) > 0),
+  mountain_range  TEXT    NOT NULL CHECK (length(trim(mountain_range)) > 0),
+  region          TEXT    NOT NULL CHECK (region IN
+                    ('Western & Central','Eastern & Southern','Higher Ranges')),
+  elevation_m     INTEGER NOT NULL CHECK (elevation_m BETWEEN 1 AND 9000),
+  distance_km     REAL    NOT NULL CHECK (distance_km > 0 AND distance_km <= 1000),
+  days            INTEGER NOT NULL CHECK (days BETWEEN 1 AND 30),
+  difficulty      TEXT    NOT NULL CHECK (difficulty IN ('Easy','Medium','Hard')),
+  created_at      TEXT    NOT NULL,
+  updated_at      TEXT    NOT NULL,
+  deleted_at      TEXT                       -- set = hidden, still resolved for past entries
+);
+```
+
+Every row of this table is a custom quest, so it needs no `is_custom` column; in code a custom quest has `custom: true`. The bundled quests stay in JSON and have no write path, which is what protects them.
 
 ### 4.4 Schema rationale
 - `pack_items` stores **no weight**. Weights are joined from `gear_items` at read time, so edits propagate to every pack automatically (US 1.3).
@@ -1072,6 +1097,52 @@ A blocking progress overlay covers the app during export and import, so no other
 
 ---
 
+### Step 12 – Custom sidequests, pack tools, progress summary, app identity (US 2.5–2.7, 3.6, 3.7)
+**Goal:** The last usability and visual changes before the release APK.
+
+> **Intentional changes to earlier steps.** The quest pool becomes bundled plus custom; `Sidequest.theme` and `.place` become nullable and `days` any integer 1..30; the schema moves to version 6 and the backup format gains a table and a column.
+
+#### A. Custom sidequests
+1. Migration 6 (§4.3.5, `SCHEMA_VERSION = 6`), `storage/customQuestRepository.ts`, `store/customQuestStore.ts`, hydrated in `bootstrap` before quests and journal. A custom quest's id is `c-<row id>`; `theme` and `place` are null. `isSidequest` stays strict for the bundled JSON.
+2. One lookup resolves a quest id over bundled and custom quests, **including deleted ones**, for the active quest, Complete quest, journal cards, detail, filters and `entryPlace`. The generator and the journal form's quest picker offer only quests that are not deleted.
+3. `SidequestsScreen`: **+ Custom Sidequest** button, and a **My sidequests** list with edit and delete (delete asks first). Route `CustomQuestForm: { mode: 'create' } | { mode: 'edit'; questId: string }`.
+4. Form, all required: title (≤ 80), mountain range (free text, with the catalog ranges as suggestions), region (filled in and fixed for a catalog range, otherwise picked), elevation (whole m, 1..9000), distance (km, 0.1..1000, `.` or `,`), duration (days, 1..30), difficulty, description (≤ 500).
+5. The active quest cannot be deleted ("Abandon it first"). Deleting sets `deleted_at`.
+
+#### B. Pack tools (`PackDetailScreen`)
+6. **Duplicate** in the options menu: in one transaction, a new pack named `<name> (Copy)` (name shortened so the result is ≤ 80) with the same description, notes and gear, every item unpacked; then open it. Packs hold each gear item at most once, so there are no quantities to copy.
+7. **Uncheck all**: shown when at least one item is packed; asks first, then sets every item of this pack to unpacked in one statement.
+8. **Notes & reminders**: a card showing the pack's notes (≤ 500) or "Add notes"; tapping edits them in a modal with Save. Empty text stores `NULL`.
+
+#### C. Progress summary (`JournalScreen`)
+9. A compact card above the list: **Hikes** (journal entries linked to a sidequest; repeats count), **Distance** (sum of those quests' `distanceKm`, one decimal at most) and **Highest point** (largest `elevationM`). It ignores search and filters, excludes standalone entries, and is hidden when there are none.
+   Quest elevation is the altitude of the destination, not metres climbed, so no "elevation gained" total is shown: adding altitudes would be wrong.
+
+#### D. Backup compatibility
+10. `custom_sidequests` and `packs.notes` are added to export, import and the confirmation counts. **Backups with `schemaVersion` 5 must still import**: the missing table is empty and missing notes are null. `formatVersion` stays 1.
+
+#### E. App identity
+11. `scripts/generate-icons.mjs` (Node built-ins only, no new package) draws a simple mountain-and-tent mark in the light teal/sage palette and writes `assets/icon.png` (1024², opaque), `assets/adaptive-icon.png` (1024², transparent, art inside the central 66 %) and `assets/splash-icon.png` (1024², transparent, art inside the central 66 %).
+12. `app.json`: `name` "BackQuest"; `android.package` "com.backquest.app"; `android.adaptiveIcon` = `adaptive-icon.png` on a solid `backgroundColor` (remove `backgroundImage` and `monochromeImage`, which show the template art); the `expo-splash-screen` plugin gets `image`, `imageWidth` and `backgroundColor`. **Keep `slug`**: Expo Go stores data per project slug, so changing it would hide existing data. Delete the unused `android-icon-*.png` files. Read the versioned docs first.
+
+No package changes.
+
+**Allowed files**
+`src/**` except `src/data/sidequests.json`, `app.json`, `assets/**`, `scripts/**`.
+
+**Tests added or updated**
+- `migrations.test.ts`: version 5 with data migrates to 6 with every row unchanged and `notes` null; fresh databases reach 6.
+- Custom quest repository, store and validation; lookup of deleted quests; the generator includes custom and excludes deleted ones; the active quest cannot be deleted.
+- Pack duplicate (items copied, all unpacked, long names, rollback on failure), uncheck all, notes.
+- Progress totals: repeats, standalone entries, deleted custom quests, none.
+- Backup: round trip with custom quests and notes; a schema 5 backup imports.
+- Component tests for the form, the list actions, the pack screen actions and the summary card.
+- Assets: each PNG exists with the stated size, and `app.json` points to them.
+
+**Done when:** gating commands pass. Manual: export a backup first; then check the new features. Icon, app name and splash can only be checked in an installed build, not in Expo Go.
+
+---
+
 ## 8. Test Strategy & Authoritative Local Commands
 
 ### 8.1 Authoritative commands
@@ -1123,6 +1194,9 @@ Run on the Android emulator or Expo Go after each step. It is reported by the ve
 | **US 1.5** Gear Price & Value | Optional EUR price, no negatives, shown on cards and rows, gear and pack totals, data kept | 9 | `utils/price.ts`, `storage/{migrations,gearRepository}.ts`, `GearFormScreen`, `GearLockerScreen`, `PackDetailScreen` | `utils/price.test.ts`, `storage/migrations.test.ts`, component tests |
 | **US 4.1** Settings | `⋮` entry, persisted preferences, dark mode | 10 | `settingsRepository`, `settingsStore`, `SettingsScreen`, `theme/colors.ts` | settings, formatting and component tests |
 | **US 4.2 / 4.3** Backup & Restore | One file with all data and photos; safe replace | 11 | `backupService`, `storage/` | backup round-trip and failure tests |
+| **US 3.6** Custom Sidequests | Create, edit, delete; bundled ones protected; history kept | 12 | `customQuestRepository`, `customQuestStore`, `SidequestsScreen` | repository, store and component tests |
+| **US 2.5 – 2.7** Pack tools | Duplicate, uncheck all, notes | 12 | `packRepository`, `PackDetailScreen` | pack repository and component tests |
+| **US 3.7** Progress Summary | Hikes, distance, highest point | 12 | `JournalScreen` | totals and component tests |
 | Cross-cutting: Offline-first, modern Expo APIs | No network use; no deprecated APIs | 1–6 | whole codebase | `noDeprecatedApis.test.ts`; manual airplane-mode run (Step 6) |
 
 ---
