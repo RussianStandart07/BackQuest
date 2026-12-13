@@ -234,7 +234,9 @@ npx eas-cli@latest login
 npx eas-cli@latest build -p android --profile preview
 ```
 
-The first build asks to create an EAS project, which adds its ID to `app.json`, and to generate an Android signing key. Keep using that key: Android only installs an update over the app if both are signed with it. If you build a fork, use your own Expo account and change `android.package` in `app.json`.
+The first build asks to generate an Android signing key. Keep using that key: Android only installs an update over the app if both are signed with it.
+
+`app.json` is linked to the maintainer's EAS project. To build a fork, remove `owner` and `extra.eas.projectId`, change `android.package`, and let EAS create a project under your own account.
 
 To publish a release, download the APK from the build page, rename it to `BackQuest-v1.0.0.apk` and attach it to a new release on GitHub.
 
