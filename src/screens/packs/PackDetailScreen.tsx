@@ -7,24 +7,41 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/common/Button';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { EmptyState } from '@/components/common/EmptyState';
+import { FilterChips, type FilterChip } from '@/components/common/FilterChips';
+import { NoMatches } from '@/components/common/NoMatches';
 import { PillHeader } from '@/components/common/PillHeader';
 import { PinnedSummary } from '@/components/common/PinnedSummary';
 import { Screen } from '@/components/common/Screen';
+import { SearchBar } from '@/components/common/SearchBar';
 import { SectionHeader } from '@/components/common/SectionHeader';
 import { CategoryBar } from '@/components/packs/CategoryBar';
 import { ChecklistRow } from '@/components/packs/ChecklistRow';
 import { PackNotes } from '@/components/packs/PackNotes';
 import { PackProgressBar } from '@/components/packs/PackProgressBar';
+import { GEAR_CATEGORIES } from '@/constants/gear';
 import { usePackLoadout } from '@/store/packSelectors';
 import { usePackStore } from '@/store/packStore';
 import { useSettingsStore } from '@/store/settingsStore';
+import { categoryColors } from '@/theme/colors';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { createThemedStyles } from '@/theme/useTheme';
 import type { RootStackParamList } from '@/types';
 import { toListRows } from '@/utils/grouping';
 import { formatValueLine } from '@/utils/price';
+import { filterLoadout, type LoadoutFilters } from '@/utils/search';
 import { formatGramsAndKg } from '@/utils/weight';
+
+const NO_FILTERS: LoadoutFilters = { query: '', category: 'All', status: 'All' };
+const CATEGORY_CHIPS: FilterChip<LoadoutFilters['category']>[] = [
+  { value: 'All' },
+  ...GEAR_CATEGORIES.map((category) => ({ value: category, color: categoryColors[category] })),
+];
+const STATUS_CHIPS: FilterChip<LoadoutFilters['status']>[] = [
+  { value: 'All' },
+  { value: 'Unpacked' },
+  { value: 'Packed' },
+];
 
 export function PackDetailScreen({
   navigation,
@@ -38,6 +55,9 @@ export function PackDetailScreen({
     (state) => state.settings,
   );
   const insets = useSafeAreaInsets();
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const setFilter = <K extends keyof LoadoutFilters>(key: K, value: LoadoutFilters[K]) =>
+    setFilters((current) => ({ ...current, [key]: value }));
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmUncheck, setConfirmUncheck] = useState(false);
@@ -98,7 +118,9 @@ export function PackDetailScreen({
 
   const goBack = () => navigation.goBack();
   const valueLine = formatValueLine('Pack value', summary.value, summary.totalCount, currency);
-  const listRows = toListRows(summary.rows, groupByCategory, (row) => row.gear.category);
+  // Only the list is filtered; totals, progress and "Uncheck all" cover the whole pack.
+  const shown = filterLoadout(summary.rows, filters);
+  const listRows = toListRows(shown, groupByCategory, (row) => row.gear.category);
   const onRemove = packingMode === 'edit' ? removeFromPack : undefined;
 
   if (!pack) {
@@ -158,6 +180,26 @@ export function PackDetailScreen({
         />
       ) : null}
 
+      {summary.rows.length > 0 ? (
+        <View style={styles.filters}>
+          <SearchBar
+            value={filters.query}
+            onChangeText={(query) => setFilter('query', query)}
+            placeholder="Search this pack"
+          />
+          <FilterChips
+            chips={CATEGORY_CHIPS}
+            value={filters.category}
+            onChange={(category) => setFilter('category', category)}
+          />
+          <FilterChips
+            chips={STATUS_CHIPS}
+            value={filters.status}
+            onChange={(status) => setFilter('status', status)}
+          />
+        </View>
+      ) : null}
+
       <FlatList
         data={listRows}
         keyExtractor={(row) =>
@@ -196,8 +238,13 @@ export function PackDetailScreen({
           </View>
         }
         ListEmptyComponent={
-          <Text style={styles.empty}>No gear in this pack yet. Tap Add gear to fill it.</Text>
+          summary.rows.length > 0 ? (
+            <NoMatches onClear={() => setFilters(NO_FILTERS)} />
+          ) : (
+            <Text style={styles.empty}>No gear in this pack yet. Tap Add gear to fill it.</Text>
+          )
         }
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
       />
@@ -277,6 +324,10 @@ export function PackDetailScreen({
 }
 
 const useStyles = createThemedStyles((colors) => ({
+  filters: {
+    gap: spacing.sm,
+    paddingTop: spacing.md,
+  },
   list: {
     gap: spacing.md,
     paddingTop: spacing.lg,

@@ -9,13 +9,19 @@ import { PillHeader } from '@/components/common/PillHeader';
 import { Screen } from '@/components/common/Screen';
 import { SectionHeader } from '@/components/common/SectionHeader';
 import { formatCoords } from '@/components/journal/JournalCard';
+import { entryPlace, questById } from '@/data/sidequests';
 import { photoUri } from '@/services/imageService';
+import { useCustomQuestStore } from '@/store/customQuestStore';
 import { useJournalStore } from '@/store/journalStore';
+import { usePackLoadout } from '@/store/packSelectors';
+import { usePackStore } from '@/store/packStore';
+import { useSettingsStore } from '@/store/settingsStore';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { createThemedStyles } from '@/theme/useTheme';
 import type { RootStackParamList } from '@/types';
 import { formatJournalDate } from '@/utils/date';
+import { formatGramsAndKg } from '@/utils/weight';
 
 export function JournalDetailScreen({
   navigation,
@@ -24,6 +30,11 @@ export function JournalDetailScreen({
   const { styles, colors } = useStyles();
   const { entryId } = route.params;
   const entry = useJournalStore((state) => state.entries.find((item) => item.id === entryId));
+  const customQuests = useCustomQuestStore((state) => state.quests);
+  const pack = usePackStore((state) => state.packs.find((item) => item.id === entry?.packId));
+  // Ids start at 1, so 0 is a pack without anything in it.
+  const packWeight = usePackLoadout(entry?.packId ?? 0).plannedGrams;
+  const weightFormat = useSettingsStore((state) => state.settings.weightFormat);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -58,6 +69,23 @@ export function JournalDetailScreen({
   }
 
   const { latitude, longitude } = entry;
+  // Distance, elevation and the like belong to the linked sidequest, also a deleted one.
+  const quest = entry.sidequestId === null ? null : questById(entry.sidequestId, customQuests);
+  const { mountainRange, region } = entryPlace(entry, customQuests);
+  const details = [
+    ['Date', formatJournalDate(entry.completedAt)],
+    ['Sidequest', quest?.title],
+    ['Theme', quest?.theme],
+    ['Difficulty', quest?.difficulty],
+    ['Place', quest?.place],
+    ['Mountain range', mountainRange],
+    ['Region', region],
+    ['Elevation', quest ? `${String(quest.elevationM).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} m` : null],
+    ['Distance', quest ? `≈ ${quest.distanceKm} km` : null],
+    ['Duration', quest ? (quest.days === 1 ? 'Day hike' : `${quest.days} days`) : null],
+    ['Coordinates', latitude !== null && longitude !== null ? formatCoords({ latitude, longitude }) : null],
+    ['Pack', pack ? `${pack.name} · ${formatGramsAndKg(packWeight, weightFormat)}` : null],
+  ].filter((detail): detail is [string, string] => Boolean(detail[1]));
   const actions = [
     {
       label: 'Edit entry',
@@ -102,12 +130,22 @@ export function JournalDetailScreen({
         {entry.questDescription ? (
           <Text style={styles.body}>{entry.questDescription}</Text>
         ) : null}
-        <Text style={styles.meta}>{formatJournalDate(entry.completedAt)}</Text>
-        {latitude !== null && longitude !== null ? (
-          <Text selectable style={styles.meta}>
-            {formatCoords({ latitude, longitude })}
-          </Text>
-        ) : null}
+        <View style={styles.details}>
+          {details.map(([label, value]) => (
+            <View
+              key={label}
+              accessible
+              accessibilityLabel={`${label}: ${value}`}
+              style={styles.detail}
+            >
+              <Text style={styles.label}>{label}</Text>
+              <Text selectable style={styles.value}>
+                {value}
+              </Text>
+            </View>
+          ))}
+        </View>
+        {quest?.note ? <Text style={styles.body}>{quest.note}</Text> : null}
         {entry.note ? (
           <>
             <SectionHeader title="Note" />
@@ -156,9 +194,26 @@ const useStyles = createThemedStyles((colors) => ({
     ...typography.body,
     color: colors.text,
   },
-  meta: {
+  details: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.field,
+  },
+  detail: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  label: {
     fontSize: 14,
     color: colors.textMuted,
+  },
+  value: {
+    ...typography.body,
+    flex: 1,
+    textAlign: 'right',
+    color: colors.text,
   },
   message: {
     ...typography.body,

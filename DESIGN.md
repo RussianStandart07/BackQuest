@@ -33,7 +33,7 @@ Build an **offline-first Android MVP** of BackQuest (React Native + Expo SDK, Ty
 | Epic 1 – Gear Locker | US 1.1, 1.2, 1.3 | Gear CRUD (with optional brand, notes, photo), weight totals by classification and category |
 | Epic 2 – My Packs | US 2.1, 2.2, 2.3 | Multiple packs: create, view, edit, switch, delete; select gear per pack; check off with live Packed vs Planned weight |
 | Epic 3 – Sidequests & Journal | US 3.1, 3.2, 3.3 | Random quest generator with reroll, photo completion with date/time and optional GPS, chronological photo journal |
-| Polish (Step 12) | US 2.5, 2.6, 2.7, 3.6, 3.7 | Custom sidequests, pack duplicate / uncheck all / notes, progress summary, app icon and splash |
+| Polish (Step 12) | US 2.5, 2.6, 2.7, 3.6 | Custom sidequests, pack duplicate / uncheck all / notes, app icon and splash |
 | Settings (Step 10) | US 4.1 | Settings screen and display preferences |
 | Backup (Step 11) | US 4.2, 4.3 | Full backup and restore with photos |
 | Usability (Step 7) | US 1.4, 2.4, 3.4, 3.5 | Search and filters on all three lists, category colors, add/edit/delete journal entries |
@@ -654,7 +654,7 @@ RootNavigator (native stack)
 |---|---|---|---|
 | PacksList | Pack cards (name, subtitle, "N items · base X.XX", total kg, category bar), empty state | `usePackSummaries()` | – |
 | PackForm | Create/edit name and optional description; delete (edit mode) behind a confirm | `packStore` | `packStore.create/update/remove` |
-| PackDetail | Header with edit/delete menu, total and base weight, category bar, "Packed X/Y · packed g / planned g", progress bar, checklist rows, "Add gear" | `usePackLoadout(packId)` | `packStore.togglePacked` |
+| PackDetail | Header with edit/delete menu, total and base weight, category bar, "Packed X/Y · packed g / planned g", progress bar, search and category / packed-status pills over the checklist rows, "Add gear" | `usePackLoadout(packId)` | `packStore.togglePacked` |
 | SelectGear | Switch per gear item to add or remove it from this pack | `gearStore`, `packStore` | `packStore.setItemInPack` |
 | GearLocker | Swipeable summary (items per category; Base / Consumable / Worn / Total plus per-category weights), item cards | `gearStore` | – |
 | GearForm | Photo, Basic Info, Extra Info, Notes, Save; inline validation; delete (edit mode) behind a confirm | `gearStore` | `gearStore.add/update/remove` |
@@ -662,7 +662,7 @@ RootNavigator (native stack)
 | CompleteQuest | Camera/gallery source, photo preview, optional note, GPS status line, Save | `questStore` | `completeQuestService.completeQuest` |
 | Journal | Newest-first cards (thumbnail, title, date, optional coordinates) with an Edit action; search and filters (Step 7) | `journalStore`, `packStore` | – |
 | JournalForm (Step 7) | Create or edit: photo, title, linked sidequest, date and time, mountain range, pack, notes; delete (edit mode) behind a confirm | `journalStore`, `packStore` | `journalStore.create/update/remove` |
-| JournalDetail | Full photo, description, timestamp, coordinates, note | `journalStore` | – |
+| JournalDetail | Full photo, description, note and a row per non-empty detail: date, coordinates, mountain range, region, the pack with its total weight, and the linked sidequest's theme, difficulty, place, elevation, distance, duration and note | `journalStore`, `packStore`, `customQuestStore` | – |
 
 **Switching packs** means opening another card from My Packs. There is no "active pack" state.
 
@@ -1114,9 +1114,8 @@ A blocking progress overlay covers the app during export and import, so no other
 7. **Uncheck all**: shown when at least one item is packed; asks first, then sets every item of this pack to unpacked in one statement.
 8. **Notes & reminders**: a card showing the pack's notes (≤ 500) or "Add notes"; tapping edits them in a modal with Save. Empty text stores `NULL`.
 
-#### C. Progress summary (`JournalScreen`)
-9. A compact card above the list: **Hikes** (journal entries linked to a sidequest; repeats count), **Distance** (sum of those quests' `distanceKm`, one decimal at most) and **Highest point** (largest `elevationM`). It ignores search and filters, excludes standalone entries, and is hidden when there are none.
-   Quest elevation is the altitude of the destination, not metres climbed, so no "elevation gained" total is shown: adding altitudes would be wrong.
+#### C. Progress summary
+Built in Step 12 and removed afterwards on request; the Journal shows only search, filters and entries.
 
 #### D. Backup compatibility
 10. `custom_sidequests` and `packs.notes` are added to export, import and the confirmation counts. **Backups with `schemaVersion` 5 must still import**: the missing table is empty and missing notes are null. `formatVersion` stays 1.
@@ -1134,9 +1133,8 @@ No package changes.
 - `migrations.test.ts`: version 5 with data migrates to 6 with every row unchanged and `notes` null; fresh databases reach 6.
 - Custom quest repository, store and validation; lookup of deleted quests; the generator includes custom and excludes deleted ones; the active quest cannot be deleted.
 - Pack duplicate (items copied, all unpacked, long names, rollback on failure), uncheck all, notes.
-- Progress totals: repeats, standalone entries, deleted custom quests, none.
 - Backup: round trip with custom quests and notes; a schema 5 backup imports.
-- Component tests for the form, the list actions, the pack screen actions and the summary card.
+- Component tests for the form, the list actions, the pack screen actions.
 - Assets: each PNG exists with the stated size, and `app.json` points to them.
 
 **Done when:** gating commands pass. Manual: export a backup first; then check the new features. Icon, app name and splash can only be checked in an installed build, not in Expo Go.
@@ -1196,7 +1194,6 @@ Run on the Android emulator or Expo Go after each step. It is reported by the ve
 | **US 4.2 / 4.3** Backup & Restore | One file with all data and photos; safe replace | 11 | `backupService`, `storage/` | backup round-trip and failure tests |
 | **US 3.6** Custom Sidequests | Create, edit, delete; bundled ones protected; history kept | 12 | `customQuestRepository`, `customQuestStore`, `SidequestsScreen` | repository, store and component tests |
 | **US 2.5 – 2.7** Pack tools | Duplicate, uncheck all, notes | 12 | `packRepository`, `PackDetailScreen` | pack repository and component tests |
-| **US 3.7** Progress Summary | Hikes, distance, highest point | 12 | `JournalScreen` | totals and component tests |
 | Cross-cutting: Offline-first, modern Expo APIs | No network use; no deprecated APIs | 1–6 | whole codebase | `noDeprecatedApis.test.ts`; manual airplane-mode run (Step 6) |
 
 ---

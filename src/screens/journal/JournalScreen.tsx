@@ -11,8 +11,7 @@ import { PillHeader } from '@/components/common/PillHeader';
 import { Screen } from '@/components/common/Screen';
 import { SearchBar } from '@/components/common/SearchBar';
 import { JournalCard } from '@/components/journal/JournalCard';
-import { ProgressSummaryCard } from '@/components/journal/ProgressSummaryCard';
-import { entryPlace, questById } from '@/data/sidequests';
+import { entryPlace } from '@/data/sidequests';
 import { useCustomQuestStore } from '@/store/customQuestStore';
 import { useJournalStore } from '@/store/journalStore';
 import { usePackStore } from '@/store/packStore';
@@ -20,7 +19,6 @@ import { radius, spacing } from '@/theme/spacing';
 import { createThemedStyles } from '@/theme/useTheme';
 import type { JournalEntry, RootStackParamList } from '@/types';
 import { filterJournal, type JournalFilters, type JournalKind } from '@/utils/journalFilter';
-import { summarizeProgress } from '@/utils/progress';
 
 const NO_FILTERS: JournalFilters = { query: '', kind: 'All', range: null, packId: null };
 const KIND_CHIPS: FilterChip<JournalKind>[] = [
@@ -63,12 +61,6 @@ export function JournalScreen() {
   const shown = useMemo(
     () => filterJournal(entries, { query, kind, range, packId }, placeOf),
     [entries, query, kind, range, packId, placeOf],
-  );
-
-  // Over all entries, whatever the search and filters show.
-  const progress = useMemo(
-    () => summarizeProgress(entries, (id) => questById(id, customQuests)),
-    [entries, customQuests],
   );
 
   const open = useCallback(
@@ -142,7 +134,6 @@ export function JournalScreen() {
             data={shown}
             keyExtractor={(entry) => String(entry.id)}
             renderItem={({ item }) => <JournalCard entry={item} onPress={open} onEdit={edit} />}
-            ListHeaderComponent={progress ? <ProgressSummaryCard progress={progress} /> : undefined}
             ListEmptyComponent={<NoMatches onClear={() => setFilters(NO_FILTERS)} />}
             contentContainerStyle={styles.list}
             keyboardShouldPersistTaps="handled"

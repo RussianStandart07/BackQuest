@@ -79,6 +79,52 @@ describe('PackDetailScreen value', () => {
   });
 });
 
+describe('PackDetailScreen search and filters', () => {
+  beforeEach(() => {
+    useGearStore.setState({
+      items: [
+        { ...gear(1, 10), name: 'Stan Kriváň', category: 'Shelter' },
+        { ...gear(2, 20), name: 'Osprey 55', category: 'Backpack', notes: 'rain cover inside' },
+      ],
+    });
+  });
+
+  const shownNames = () =>
+    ['Stan Kriváň', 'Osprey 55'].filter((name) => screen.queryByText(name) !== null);
+  const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+
+  it('searches name and notes without diacritics and filters by category and status', async () => {
+    await renderScreen();
+    const search = screen.getByPlaceholderText('Search this pack');
+
+    await fireEvent.changeText(search, 'krivan');
+    expect(shownNames()).toEqual(['Stan Kriváň']);
+    await fireEvent.changeText(search, 'rain');
+    expect(shownNames()).toEqual(['Osprey 55']);
+    await fireEvent.changeText(search, '');
+
+    await press('Backpack');
+    expect(shownNames()).toEqual(['Osprey 55']);
+    await press('Packed');
+    expect(shownNames()).toEqual([]);
+    expect(screen.getByText('No matches')).toBeOnTheScreen();
+    // The totals still cover the whole pack.
+    expect(screen.getByText('Pack value €30.00')).toBeOnTheScreen();
+
+    await press('Clear search and filters');
+    expect(shownNames()).toEqual(['Stan Kriváň', 'Osprey 55']);
+    await press('Unpacked');
+    expect(shownNames()).toEqual(['Osprey 55']);
+  });
+
+  it('shows no filters for an empty pack', async () => {
+    usePackStore.setState({ rows: [] });
+    await renderScreen();
+
+    expect(screen.queryByPlaceholderText('Search this pack')).toBeNull();
+  });
+});
+
 describe('PackDetailScreen tools', () => {
   beforeEach(async () => {
     jest.clearAllMocks();

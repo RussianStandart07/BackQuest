@@ -39,7 +39,7 @@ Backpackers and solo hikers lack a simple, offline-first mobile tool to accurate
 * **US 2.2 – Select Gear for a Pack:** As a hiker, I want to select items from my Gear Locker for a pack, so that I do not have to re-enter item weights manually.
   * *Acceptance Criteria:* User can toggle which gear items belong to each pack; one item can be in several packs. While adding gear to a pack, category pills (All plus the 7 categories, in their colors) and a search field narrow the list.
 * **US 2.3 – Interactive Packing Check-off:** As a hiker, I want to check off items as I physically put them into my backpack and see a live counter of "Packed Weight vs. Planned Weight", so that I don't forget anything before leaving.
-  * *Acceptance Criteria:* Toggling a checkbox updates packed item count and packed weight in real time; each pack keeps its own packed state offline.
+  * *Acceptance Criteria:* Toggling a checkbox updates packed item count and packed weight in real time; each pack keeps its own packed state offline. Inside a pack, a diacritic-insensitive search (name, brand, notes), category pills (All plus the 7 categories) and All / Unpacked / Packed pills narrow the checklist without changing the totals.
 
 * **US 2.4 – Search Packs:** As a hiker, I want to search my packs, so that I can find the right one when I have many.
   * *Acceptance Criteria:* A search field filters packs in real time by name or description.
@@ -54,7 +54,7 @@ Backpackers and solo hikers lack a simple, offline-first mobile tool to accurate
 * **US 3.2 – Complete Quest with Photo:** As a hiker, I want to take a photo using my phone's camera (or pick from gallery) to prove I completed the active sidequest, so that I can log the achievement.
   * *Acceptance Criteria:* Completing a quest opens the camera/image picker, attaches the current date/time (and optional GPS coordinates if permission is granted), lets the hiker optionally link the pack used, and saves the entry.
 * **US 3.3 – View Photo Journal:** As a hiker, I want to browse a chronological journal of my completed sidequests with their photos, timestamps, and optional notes, so that I can revisit my trail memories offline.
-  * *Acceptance Criteria:* Journal displays saved cards with thumbnail image, quest title, date, and optional coordinates; entries persist across app restarts.
+  * *Acceptance Criteria:* Journal displays saved cards with thumbnail image, quest title, date, and optional coordinates; entries persist across app restarts. Opening an entry shows everything saved with it: photo, date, note, coordinates, mountain range and region, the linked pack with its total weight, and, for a sidequest, its difficulty, elevation, distance and duration.
 
 * **US 3.4 – Add, Edit & Delete Journal Entries:** As a hiker, I want to correct or remove a journal entry, and add one that is not tied to a sidequest, so that my journal stays accurate and complete.
   * *Acceptance Criteria:* The journal form is pre-filled with the entry's title, linked sidequest, date and time, notes, linked pack and photo; each can be changed, and the photo replaced or removed; changes persist. A new standalone entry needs only a title and a date. Deleting asks for confirmation and removes the entry and its photo file. Deleting a pack keeps its journal entries.
@@ -78,7 +78,6 @@ The catalog emphasizes lower and mid-elevation ranges suited to multi-day backpa
 * **US 2.5 – Duplicate Pack:** A pack can be copied as "<name> (Copy)" with the same gear, all unchecked.
 * **US 2.6 – Uncheck All:** After a hike, one action unchecks every item in a pack.
 * **US 2.7 – Pack Notes:** A pack has optional notes and reminders (e.g. charge the powerbank, buy fuel).
-* **US 3.7 – Progress Summary:** The Journal shows completed hikes, total distance (km) and the highest point reached (m), from completed sidequests.
 * **App identity:** The installed app is named **BackQuest**, with its own launcher icon and splash screen.
 
 ---
