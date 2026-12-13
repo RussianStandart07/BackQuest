@@ -38,7 +38,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   useJournalStore.setState({ entries: [entry], lastError: null, update });
   usePackStore.setState({
-    packs: [{ id: 7, name: 'Weekend', description: null, createdAt: '', updatedAt: '' }],
+    packs: [{ id: 7, name: 'Weekend', description: null, notes: null, createdAt: '', updatedAt: '' }],
   });
 });
 

@@ -13,6 +13,7 @@ import { PackDetailScreen } from '@/screens/packs/PackDetailScreen';
 import { PackFormScreen } from '@/screens/packs/PackFormScreen';
 import { SelectGearScreen } from '@/screens/packs/SelectGearScreen';
 import { CompleteQuestScreen } from '@/screens/quests/CompleteQuestScreen';
+import { CustomQuestFormScreen } from '@/screens/quests/CustomQuestFormScreen';
 import { SettingsScreen } from '@/screens/settings/SettingsScreen';
 import { useTheme } from '@/theme/useTheme';
 import type { RootStackParamList } from '@/types';
@@ -48,6 +49,7 @@ export function RootNavigator() {
         <Stack.Screen name="JournalDetail" component={JournalDetailScreen} />
         <Stack.Screen name="JournalForm" component={JournalFormScreen} />
         <Stack.Screen name="Settings" component={SettingsScreen} />
+        <Stack.Screen name="CustomQuestForm" component={CustomQuestFormScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

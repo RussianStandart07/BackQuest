@@ -1,4 +1,11 @@
-import type { JournalEntry, QuestDifficulty, QuestRegion, QuestTheme, Sidequest } from '@/types';
+import type {
+  CustomSidequest,
+  JournalEntry,
+  QuestDifficulty,
+  QuestRegion,
+  QuestTheme,
+  Sidequest,
+} from '@/types';
 
 import entries from './sidequests.json';
 
@@ -69,14 +76,35 @@ export const MOUNTAIN_RANGES: string[] = [...REGION_BY_RANGE.keys()].sort((a, b)
   a.localeCompare(b),
 );
 
+/** The region of a catalog range; null for any other range. */
+export function regionOfRange(mountainRange: string): QuestRegion | null {
+  return REGION_BY_RANGE.get(mountainRange) ?? null;
+}
+
+/**
+ * The quest of an id, bundled or custom. `custom` holds every custom quest, deleted ones too, so
+ * that what refers to a deleted quest keeps its details.
+ */
+export function questById(id: string, custom: readonly CustomSidequest[] = []): Sidequest | null {
+  return QUESTS_BY_ID.get(id) ?? custom.find((quest) => quest.id === id) ?? null;
+}
+
+/** The quests that can be generated or picked: deleted custom ones are left out. */
+export function offeredQuests(custom: readonly CustomSidequest[]): Sidequest[] {
+  return [...SIDEQUEST_POOL, ...custom.filter((quest) => quest.deletedAt === null)];
+}
+
 /** A linked entry takes the place of its quest; a standalone one has its own mountain range. */
-export function entryPlace({ sidequestId, mountainRange }: JournalEntry) {
+export function entryPlace(
+  { sidequestId, mountainRange }: JournalEntry,
+  custom: readonly CustomSidequest[] = [],
+) {
   if (sidequestId !== null) {
-    const quest = QUESTS_BY_ID.get(sidequestId);
+    const quest = questById(sidequestId, custom);
     return { mountainRange: quest?.mountainRange ?? null, region: quest?.region ?? null };
   }
   return {
     mountainRange,
-    region: mountainRange === null ? null : (REGION_BY_RANGE.get(mountainRange) ?? null),
+    region: mountainRange === null ? null : regionOfRange(mountainRange),
   };
 }

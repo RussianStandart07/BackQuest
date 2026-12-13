@@ -9,7 +9,7 @@ jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn() }));
 
 const NOW = '2025-01-01T00:00:00.000Z';
 const TABLES = [
-  'active_quest', 'gear_items', 'journal_entries', 'pack_items', 'packs', 'settings',
+  'active_quest', 'custom_sidequests', 'gear_items', 'journal_entries', 'pack_items', 'packs', 'settings',
 ];
 
 let db: Db;
@@ -106,8 +106,8 @@ async function createVersion3Db(): Promise<Db> {
 const foreignKeys = () => db.getFirstAsync('PRAGMA foreign_keys');
 
 describe('migrate', () => {
-  it('brings a fresh database to version 5 with all six tables', async () => {
-    expect(await userVersion()).toBe(5);
+  it('brings a fresh database to version 6 with all seven tables', async () => {
+    expect(await userVersion()).toBe(6);
     const rows = await db.getAllAsync<{ name: string }>(
       `SELECT name FROM sqlite_master
        WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name`,
@@ -118,7 +118,7 @@ describe('migrate', () => {
   it('is a no-op when run again and seeds no packs', async () => {
     const gearId = await insertGear();
     await expect(migrate(db)).resolves.toBeUndefined();
-    expect(await userVersion()).toBe(5);
+    expect(await userVersion()).toBe(6);
     expect(await count('gear_items')).toBe(1);
     expect(gearId).toBe(1);
     expect(await count('packs')).toBe(0);
@@ -132,7 +132,7 @@ describe('migrate', () => {
     db = fresh;
 
     expect(getDb()).toBe(fresh);
-    expect(await userVersion()).toBe(5);
+    expect(await userVersion()).toBe(6);
     expect(await foreignKeys()).toEqual({ foreign_keys: 1 });
   });
 });
@@ -187,7 +187,7 @@ describe('migration from version 1 to 2', () => {
   it('preserves every value of the existing entries', async () => {
     await migrate(db);
 
-    expect(await userVersion()).toBe(5);
+    expect(await userVersion()).toBe(6);
     expect(await allRows()).toEqual(
       OLD_ROWS.map(({ quest_title, ...row }) => ({
         ...row,
@@ -204,7 +204,7 @@ describe('migration from version 1 to 2', () => {
     await migrate(db);
     await migrate(db);
 
-    expect(await userVersion()).toBe(5);
+    expect(await userVersion()).toBe(6);
     expect(await count('journal_entries')).toBe(2);
     expect(
       await db.getFirstAsync(
@@ -260,11 +260,12 @@ describe('migration from version 2 to 3', () => {
 
     await migrate(db);
 
-    expect(await userVersion()).toBe(5);
-    // Version 4 adds the price column, empty for existing gear.
+    expect(await userVersion()).toBe(6);
+    // Version 4 adds the price column and version 6 the pack notes, both empty for existing rows.
     expect(await snapshot()).toEqual({
       ...before,
       gear: before.gear.map((row) => ({ ...(row as object), price: null })),
+      packs: before.packs.map((row) => ({ ...(row as object), notes: null })),
     });
     expect(await packedRows()).toEqual([
       { pack_id: 1, gear_item_id: tentId, is_packed: 1 },
@@ -351,16 +352,17 @@ describe('migration from version 3 to 4', () => {
 
   it('keeps every row unchanged and leaves the price empty', async () => {
     expect(await userVersion()).toBe(3);
-    const [gear, ...others] = await snapshot();
+    const [gear, packs, ...others] = await snapshot();
 
     await migrate(db);
 
-    expect(await userVersion()).toBe(5);
+    expect(await userVersion()).toBe(6);
     expect(await snapshot()).toEqual([
       gear.map((row) => ({ ...(row as object), price: null })),
+      packs.map((row) => ({ ...(row as object), notes: null })),
       ...others,
     ]);
-    expect(others.map((rows) => rows.length)).toEqual([1, 2, 1, 1]);
+    expect([packs, ...others].map((rows) => rows.length)).toEqual([1, 2, 1, 1]);
     expect(await foreignKeys()).toEqual({ foreign_keys: 1 });
   });
 
@@ -397,11 +399,12 @@ describe('migration from version 4 to 5', () => {
   it('keeps every row unchanged and adds an empty settings table', async () => {
     expect(await userVersion()).toBe(4);
     const before = await snapshot();
+    const [gear, packs, ...others] = before;
 
     await migrate(db);
 
-    expect(await userVersion()).toBe(5);
-    expect(await snapshot()).toEqual(before);
+    expect(await userVersion()).toBe(6);
+    expect(await snapshot()).toEqual([gear, packs.map((row) => ({ ...(row as object), notes: null })), ...others]);
     expect(before.map((rows) => rows.length)).toEqual([1, 1, 1, 1, 1]);
     expect(await count('settings')).toBe(0);
     expect(await foreignKeys()).toEqual({ foreign_keys: 1 });
@@ -415,7 +418,75 @@ describe('migration from version 4 to 5', () => {
   });
 });
 
+describe('migration from version 5 to 6', () => {
+  const tables = ['gear_items', 'packs', 'pack_items', 'active_quest', 'journal_entries'];
+  const snapshot = () =>
+    Promise.all(tables.map((table) => db.getAllAsync(`SELECT * FROM ${table} ORDER BY id`)));
+  const settings = () => db.getAllAsync('SELECT * FROM settings');
+
+  beforeEach(async () => {
+    db = createTestDb();
+    await migrateFailingAt(db, 'CREATE TABLE custom_sidequests');
+    const tentId = await insertGear(1200, 'Shelter');
+    const packId = await insertPack();
+    await insertPackItem(packId, tentId);
+    await db.runAsync('UPDATE pack_items SET is_packed = 1');
+    await db.runAsync(
+      'INSERT INTO active_quest (id, sidequest_id, accepted_at) VALUES (1, ?, ?)',
+      'q-001', NOW,
+    );
+    await insertJournal(48.1, 17.1, 'Trip', packId);
+    await db.runAsync('INSERT INTO settings (key, value) VALUES (?, ?)', 'darkMode', 'true');
+  });
+
+  it('keeps every row unchanged and leaves the pack notes empty', async () => {
+    expect(await userVersion()).toBe(5);
+    const [gear, packs, ...others] = await snapshot();
+    const stored = await settings();
+
+    await migrate(db);
+
+    expect(await userVersion()).toBe(6);
+    expect(await snapshot()).toEqual([
+      gear,
+      packs.map((row) => ({ ...(row as object), notes: null })),
+      ...others,
+    ]);
+    expect(await settings()).toEqual(stored);
+    expect(await count('custom_sidequests')).toBe(0);
+    expect(await foreignKeys()).toEqual({ foreign_keys: 1 });
+  });
+
+  it('leaves version 5 intact when it fails', async () => {
+    const before = await snapshot();
+
+    await migrateFailingAt(db, 'CREATE TABLE custom_sidequests');
+
+    expect(await userVersion()).toBe(5);
+    expect(await snapshot()).toEqual(before);
+    await expect(count('custom_sidequests')).rejects.toThrow(/no such table/);
+  });
+});
+
 describe('CHECK constraints', () => {
+  it.each<[string, (string | number)[]]>([
+    ['a blank title', [' ', 'd', 'r', 'Higher Ranges', 1, 1, 1, 'Easy']],
+    ['an unknown region', ['t', 'd', 'r', 'North', 1, 1, 1, 'Easy']],
+    ['an elevation above 9000', ['t', 'd', 'r', 'Higher Ranges', 9001, 1, 1, 'Easy']],
+    ['a zero distance', ['t', 'd', 'r', 'Higher Ranges', 1, 0, 1, 'Easy']],
+    ['31 days', ['t', 'd', 'r', 'Higher Ranges', 1, 1, 31, 'Easy']],
+    ['an unknown difficulty', ['t', 'd', 'r', 'Higher Ranges', 1, 1, 1, 'Extreme']],
+  ])('reject a custom sidequest with %s', async (_, values) => {
+    await expect(
+      db.runAsync(
+        `INSERT INTO custom_sidequests (title, description, mountain_range, region, elevation_m,
+           distance_km, days, difficulty, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'a', 'a')`,
+        ...values,
+      ),
+    ).rejects.toThrow(/CHECK/);
+  });
+
   it('reject a negative price and accept none, zero and decimals', async () => {
     const id = await insertGear();
     const setPrice = (price: number | null) =>

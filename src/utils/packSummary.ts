@@ -86,6 +86,18 @@ export function sortPacks<T extends { pack: Pack; summary: Pick<PackSummary, 'pl
   return [...entries].sort((a, b) => compare[order](a, b) || a.pack.id - b.pack.id);
 }
 
+const COPY_SUFFIX = ' (Copy)';
+
+/** "<name> (Copy)", with the name shortened so that the result is a valid pack name. */
+export function copyName(name: string): string {
+  const kept = name
+    .slice(0, MAX_NAME_LENGTH - COPY_SUFFIX.length)
+    // A cut through a two-unit character would leave half of it behind.
+    .replace(/[\ud800-\udbff]$/, '')
+    .trimEnd();
+  return `${kept}${COPY_SUFFIX}`;
+}
+
 export interface PackFormValues {
   name: string;
   description: string;

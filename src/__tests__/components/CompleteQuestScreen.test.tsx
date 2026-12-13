@@ -32,7 +32,7 @@ beforeEach(() => {
     active: { sidequestId: 'q-001', acceptedAt: '2026-07-13T08:00:00.000Z' },
   });
   usePackStore.setState({
-    packs: [{ id: 7, name: 'Weekend', description: null, createdAt: '', updatedAt: '' }],
+    packs: [{ id: 7, name: 'Weekend', description: null, notes: null, createdAt: '', updatedAt: '' }],
   });
 });
 

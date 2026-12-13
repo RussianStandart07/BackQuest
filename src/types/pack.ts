@@ -4,6 +4,7 @@ export interface Pack {
   id: number;
   name: string;               // trimmed, 1..MAX_NAME_LENGTH
   description: string | null; // optional subtitle, ≤ MAX_DESCRIPTION_LENGTH
+  notes: string | null;       // notes and reminders, ≤ MAX_NOTE_LENGTH; empty → null
   createdAt: string;
   updatedAt: string;
 }

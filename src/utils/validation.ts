@@ -1,14 +1,21 @@
 import {
   MAX_BRAND_LENGTH,
+  MAX_DISTANCE_KM,
+  MAX_ELEVATION_M,
   MAX_NAME_LENGTH,
   MAX_NOTE_LENGTH,
+  MAX_QUEST_DAYS,
   MAX_WEIGHT_GRAMS,
+  MIN_DISTANCE_KM,
 } from '@/constants/limits';
 import type {
+  CustomQuestInput,
   GearFormErrors,
   GearFormValues,
   GearValidationResult,
   JournalEntryInput,
+  QuestDifficulty,
+  QuestRegion,
   WeightUnit,
 } from '@/types';
 
@@ -161,6 +168,108 @@ export function validateJournalInput(
       latitude: values.latitude,
       longitude: values.longitude,
       note: note || null,
+    },
+  };
+}
+
+/** Raw state of the custom sidequest form. */
+export interface CustomQuestFormValues {
+  title: string;
+  mountainRange: string;
+  /** Set by the range itself for a catalog range, otherwise picked; null = not picked. */
+  region: QuestRegion | null;
+  elevationText: string;
+  distanceText: string;
+  daysText: string;
+  difficulty: QuestDifficulty | null;
+  description: string;
+}
+export type CustomQuestFormErrors = Partial<
+  Record<
+    | 'title'
+    | 'mountainRange'
+    | 'region'
+    | 'elevation'
+    | 'distance'
+    | 'days'
+    | 'difficulty'
+    | 'description',
+    string
+  >
+>;
+export type CustomQuestValidationResult =
+  | { ok: true; value: CustomQuestInput }
+  | { ok: false; errors: CustomQuestFormErrors };
+
+/** A whole number from 1 to `max`, or null. */
+function parseCount(text: string, max: number): number | null {
+  const value = /^\d+$/.test(text.trim()) ? Number(text.trim()) : 0;
+  return value >= 1 && value <= max ? value : null;
+}
+
+/** Kilometres with "." or ",", or null. */
+function parseDistance(text: string): number | null {
+  const trimmed = text.trim().replace(',', '.');
+  const value = /^\d+(\.\d+)?$/.test(trimmed) ? Number(trimmed) : 0;
+  return value >= MIN_DISTANCE_KM && value <= MAX_DISTANCE_KM ? value : null;
+}
+
+/** `catalogRegion` is the region of the typed range when it is one of the catalog. */
+export function validateCustomQuestInput(
+  values: CustomQuestFormValues,
+  catalogRegion: QuestRegion | null,
+): CustomQuestValidationResult {
+  const errors: CustomQuestFormErrors = {};
+  const text = (
+    key: 'title' | 'mountainRange' | 'description',
+    label: string,
+    max: number,
+  ) => {
+    const value = values[key].trim();
+    if (value.length === 0) errors[key] = `${label} is required.`;
+    else if (value.length > max) errors[key] = `${label} must be at most ${max} characters.`;
+    return value;
+  };
+
+  const title = text('title', 'Title', MAX_NAME_LENGTH);
+  const mountainRange = text('mountainRange', 'Mountain range', MAX_NAME_LENGTH);
+  const description = text('description', 'Description', MAX_NOTE_LENGTH);
+
+  const region = catalogRegion ?? values.region;
+  if (region === null) errors.region = 'Choose a region.';
+  const { difficulty } = values;
+  if (difficulty === null) errors.difficulty = 'Choose a difficulty.';
+
+  const elevationM = parseCount(values.elevationText, MAX_ELEVATION_M);
+  if (elevationM === null) errors.elevation = `Enter whole metres from 1 to ${MAX_ELEVATION_M}.`;
+  const distanceKm = parseDistance(values.distanceText);
+  if (distanceKm === null) {
+    errors.distance = `Enter kilometres from ${MIN_DISTANCE_KM} to ${MAX_DISTANCE_KM}.`;
+  }
+  const days = parseCount(values.daysText, MAX_QUEST_DAYS);
+  if (days === null) errors.days = `Enter whole days from 1 to ${MAX_QUEST_DAYS}.`;
+
+  if (
+    region === null ||
+    difficulty === null ||
+    elevationM === null ||
+    distanceKm === null ||
+    days === null ||
+    Object.keys(errors).length > 0
+  ) {
+    return { ok: false, errors };
+  }
+  return {
+    ok: true,
+    value: {
+      title,
+      mountainRange,
+      region,
+      elevationM,
+      distanceKm,
+      days,
+      difficulty,
+      description,
     },
   };
 }

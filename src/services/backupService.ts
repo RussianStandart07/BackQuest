@@ -45,7 +45,7 @@ export interface ExportResult {
 
 export interface ImportPlan {
   data: BackupData;
-  counts: { gear: number; packs: number; journal: number; photos: number };
+  counts: { gear: number; packs: number; journal: number; quests: number; photos: number };
 }
 
 /** Lets the screen redraw between two long steps. */
@@ -158,6 +158,8 @@ async function unpack(uri: string): Promise<ImportPlan> {
         gear: data.tables.gear_items.length,
         packs: data.tables.packs.length,
         journal: data.tables.journal_entries.length,
+        // Deleted ones are kept for past entries only, so the user does not count them.
+        quests: data.tables.custom_sidequests.filter((row) => row.deleted_at === null).length,
         photos: photos.length,
       },
     };

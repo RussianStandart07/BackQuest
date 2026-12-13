@@ -13,6 +13,7 @@ import { Screen } from '@/components/common/Screen';
 import { SectionHeader } from '@/components/common/SectionHeader';
 import { CategoryBar } from '@/components/packs/CategoryBar';
 import { ChecklistRow } from '@/components/packs/ChecklistRow';
+import { PackNotes } from '@/components/packs/PackNotes';
 import { PackProgressBar } from '@/components/packs/PackProgressBar';
 import { usePackLoadout } from '@/store/packSelectors';
 import { usePackStore } from '@/store/packStore';
@@ -39,7 +40,9 @@ export function PackDetailScreen({
   const insets = useSafeAreaInsets();
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmUncheck, setConfirmUncheck] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const busy = useRef(false);
 
@@ -74,6 +77,25 @@ export function PackDetailScreen({
     setMessage(usePackStore.getState().lastError);
   };
 
+  const duplicatePack = async () => {
+    // The options button stays disabled meanwhile, so a second copy cannot be started.
+    setDuplicating(true);
+    setMessage(null);
+    const copyId = await usePackStore.getState().duplicate(packId);
+    setDuplicating(false);
+    if (copyId === null) {
+      setMessage(usePackStore.getState().lastError);
+    } else if (navigation.isFocused()) {
+      // In place of the original, so that back returns to My Packs.
+      navigation.replace('PackDetail', { packId: copyId });
+    }
+  };
+
+  const uncheckAll = async () => {
+    const saved = await usePackStore.getState().uncheckAll(packId);
+    setMessage(saved ? null : usePackStore.getState().lastError);
+  };
+
   const goBack = () => navigation.goBack();
   const valueLine = formatValueLine('Pack value', summary.value, summary.totalCount, currency);
   const listRows = toListRows(summary.rows, groupByCategory, (row) => row.gear.category);
@@ -97,6 +119,16 @@ export function PackDetailScreen({
       icon: 'pencil-outline',
       onPress: () => navigation.navigate('PackForm', { mode: 'edit', packId }),
     },
+    { label: 'Duplicate', icon: 'content-copy', onPress: duplicatePack },
+    ...(summary.packedCount > 0
+      ? ([
+          {
+            label: 'Uncheck all',
+            icon: 'checkbox-multiple-blank-outline',
+            onPress: () => setConfirmUncheck(true),
+          },
+        ] as const)
+      : []),
     { label: 'Delete pack', icon: 'delete-outline', onPress: () => setConfirmDelete(true) },
   ] as const;
 
@@ -109,7 +141,7 @@ export function PackDetailScreen({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Pack options"
-            disabled={deleting}
+            disabled={deleting || duplicating}
             hitSlop={spacing.md}
             onPress={() => setMenuOpen(true)}
           >
@@ -139,25 +171,28 @@ export function PackDetailScreen({
           )
         }
         ListHeaderComponent={
-          <View style={styles.summary}>
-            {pack.description ? <Text style={styles.body}>{pack.description}</Text> : null}
-            {pinSummary ? null : (
-              <>
-                <View style={styles.figureRow}>
-                  <Text style={styles.body}>Total weight</Text>
-                  <Text style={styles.figure}>
-                    {formatGramsAndKg(summary.plannedGrams, weightFormat)}
-                  </Text>
-                </View>
-                {valueLine ? <Text style={styles.value}>{valueLine}</Text> : null}
-              </>
-            )}
-            <View style={styles.figureRow}>
-              <Text style={styles.body}>Base weight</Text>
-              <Text style={styles.figure}>{formatGramsAndKg(summary.baseGrams, weightFormat)}</Text>
+          <View style={styles.header}>
+            <View style={styles.summary}>
+              {pack.description ? <Text style={styles.body}>{pack.description}</Text> : null}
+              {pinSummary ? null : (
+                <>
+                  <View style={styles.figureRow}>
+                    <Text style={styles.body}>Total weight</Text>
+                    <Text style={styles.figure}>
+                      {formatGramsAndKg(summary.plannedGrams, weightFormat)}
+                    </Text>
+                  </View>
+                  {valueLine ? <Text style={styles.value}>{valueLine}</Text> : null}
+                </>
+              )}
+              <View style={styles.figureRow}>
+                <Text style={styles.body}>Base weight</Text>
+                <Text style={styles.figure}>{formatGramsAndKg(summary.baseGrams, weightFormat)}</Text>
+              </View>
+              {pinSummary ? null : <CategoryBar segments={summary.segments} />}
+              <PackProgressBar summary={summary} />
             </View>
-            {pinSummary ? null : <CategoryBar segments={summary.segments} />}
-            <PackProgressBar summary={summary} />
+            <PackNotes packId={packId} notes={pack.notes} />
           </View>
         }
         ListEmptyComponent={
@@ -215,6 +250,17 @@ export function PackDetailScreen({
       </Modal>
 
       <ConfirmDialog
+        visible={confirmUncheck}
+        title="Uncheck all?"
+        message="Every item in this pack will be marked as not packed."
+        confirmLabel="Uncheck all"
+        onCancel={() => setConfirmUncheck(false)}
+        onConfirm={() => {
+          setConfirmUncheck(false);
+          uncheckAll();
+        }}
+      />
+      <ConfirmDialog
         visible={confirmDelete}
         title="Delete pack?"
         message="Your gear stays in the Gear Locker."
@@ -235,6 +281,9 @@ const useStyles = createThemedStyles((colors) => ({
     gap: spacing.md,
     paddingTop: spacing.lg,
     paddingBottom: spacing.md,
+  },
+  header: {
+    gap: spacing.md,
   },
   summary: {
     gap: spacing.md,

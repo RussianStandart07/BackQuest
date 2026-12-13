@@ -138,7 +138,7 @@ describe('the data card', () => {
 
     expect(
       await screen.findByText(
-        /2 gear items, 1 pack, 2 journal entries and 2 photos\. All data on this phone will be replaced\./,
+        /2 gear items, 1 pack, 2 journal entries, 1 custom sidequest and 2 photos\. All data on this phone will be replaced\./,
       ),
     ).toBeOnTheScreen();
     await press('Cancel');

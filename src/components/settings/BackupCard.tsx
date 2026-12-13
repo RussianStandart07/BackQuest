@@ -30,7 +30,8 @@ function summaryOf({ data, counts }: ImportPlan): string {
   return (
     `This backup from ${formatJournalDate(data.exportedAt)} holds ` +
     `${counted(counts.gear, 'gear item')}, ${counted(counts.packs, 'pack')}, ` +
-    `${counted(counts.journal, 'journal entry', 'journal entries')} and ` +
+    `${counted(counts.journal, 'journal entry', 'journal entries')}, ` +
+    `${counted(counts.quests, 'custom sidequest')} and ` +
     `${counted(counts.photos, 'photo')}. All data on this phone will be replaced.`
   );
 }

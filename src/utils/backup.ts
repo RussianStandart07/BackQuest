@@ -17,7 +17,7 @@ export function photoEntryName(photoPath: string): string {
   return `photos/${photoPath}`;
 }
 
-type ColumnType = 'integer' | 'integer?' | 'real?' | 'text' | 'text?';
+type ColumnType = 'integer' | 'integer?' | 'real' | 'real?' | 'text' | 'text?';
 
 /**
  * Every column of every table. Reading and writing use these fixed names, never names found in a
@@ -41,6 +41,7 @@ export const BACKUP_COLUMNS: Record<BackupTableName, Record<string, ColumnType>>
     id: 'integer',
     name: 'text',
     description: 'text?',
+    notes: 'text?',
     created_at: 'text',
     updated_at: 'text',
   },
@@ -55,6 +56,20 @@ export const BACKUP_COLUMNS: Record<BackupTableName, Record<string, ColumnType>>
     id: 'integer',
     sidequest_id: 'text',
     accepted_at: 'text',
+  },
+  custom_sidequests: {
+    id: 'integer',
+    title: 'text',
+    description: 'text',
+    mountain_range: 'text',
+    region: 'text',
+    elevation_m: 'integer',
+    distance_km: 'real',
+    days: 'integer',
+    difficulty: 'text',
+    created_at: 'text',
+    updated_at: 'text',
+    deleted_at: 'text?',
   },
   journal_entries: {
     id: 'integer',
@@ -113,7 +128,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 function isOfType(value: unknown, type: ColumnType): value is BackupValue {
   if (value === null) return type.endsWith('?');
   if (type.startsWith('integer')) return Number.isSafeInteger(value);
-  if (type === 'real?') return Number.isFinite(value);
+  if (type.startsWith('real')) return Number.isFinite(value);
   return typeof value === 'string';
 }
 
@@ -126,6 +141,19 @@ function readRow(row: unknown, columns: Record<string, ColumnType>): BackupRow {
     result[column] = value;
   }
   return result;
+}
+
+/** The schema that added pack notes and custom sidequests; an older backup has neither. */
+const PACK_NOTES_SCHEMA = 6;
+
+/** The rows of a table as an older version wrote them, completed with what was added since. */
+function upgradeRows(name: BackupTableName, rows: unknown, schema: number): unknown {
+  if (schema >= PACK_NOTES_SCHEMA) return rows;
+  if (name === 'custom_sidequests') return rows ?? [];
+  if (name === 'packs' && Array.isArray(rows)) {
+    return rows.map((row) => (isObject(row) ? { notes: null, ...row } : row));
+  }
+  return rows;
 }
 
 /** Checks the text of data.json and keeps only the known tables and columns. */
@@ -149,7 +177,7 @@ export function parseBackupData(text: string, schemaVersion: number): BackupData
 
   const tables = {} as BackupTables;
   for (const name of BACKUP_TABLE_NAMES) {
-    const rows = data.tables[name];
+    const rows = upgradeRows(name, data.tables[name], fileSchema);
     if (!Array.isArray(rows)) throw invalid();
     tables[name] = rows.map((row) => readRow(row, BACKUP_COLUMNS[name]));
   }

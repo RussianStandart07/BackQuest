@@ -6,6 +6,7 @@ export type BackupTableName =
   | 'packs'
   | 'pack_items'
   | 'active_quest'
+  | 'custom_sidequests'
   | 'journal_entries'
   | 'settings';
 

@@ -101,7 +101,7 @@ describe('export', () => {
       0, 0,
     ]);
     const data = JSON.parse(new TextDecoder().decode(contents['data.json']));
-    expect(data).toMatchObject({ format: 'backquest-backup', formatVersion: 1, schemaVersion: 5 });
+    expect(data).toMatchObject({ format: 'backquest-backup', formatVersion: 1, schemaVersion: 6 });
     expect(data.tables).toEqual(await readAllTables());
   });
 
@@ -153,7 +153,7 @@ describe('import', () => {
     pick(archive);
 
     const plan = await prepareImport();
-    expect(plan?.counts).toEqual({ gear: 2, packs: 1, journal: 2, photos: 2 });
+    expect(plan?.counts).toEqual({ gear: 2, packs: 1, journal: 2, quests: 1, photos: 2 });
     expect(storedPhotos()).toEqual([]);
     await applyImport(plan!);
 
@@ -172,7 +172,7 @@ describe('import', () => {
     await db.execAsync(`
       UPDATE gear_items SET name = 'Changed';
       INSERT INTO packs VALUES (9, 'Extra', NULL, '2026-06-01T00:00:00.000Z',
-        '2026-06-01T00:00:00.000Z');
+        '2026-06-01T00:00:00.000Z', NULL);
     `);
     addPhoto('gear/999-cccc.jpg', 9);
     pick(archive);
@@ -193,6 +193,41 @@ describe('import', () => {
     pick(rezip(await exported(), () => {}));
 
     expect((await prepareImport())?.counts.photos).toBe(2);
+  });
+
+  it('restores custom sidequests and pack notes', async () => {
+    await seedData(db);
+    const archive = await exported();
+    await useEmptyDatabase();
+    pick(archive);
+
+    await applyImport((await prepareImport())!);
+
+    const { custom_sidequests: quests, packs } = await readAllTables();
+    expect(quests.map((row) => [row.id, row.title, row.distance_km, row.deleted_at])).toEqual([
+      [2, 'My ridge', 12.5, null],
+      [8, 'Old walk', 8, '2026-03-01T10:00:00.000Z'],
+    ]);
+    expect(packs[0].notes).toBe('Charge the powerbank');
+  });
+
+  it('imports a schema 5 backup, without custom sidequests or notes', async () => {
+    await seedData(db);
+    const old = rezip(await exported(), (_, data) => {
+      data.schemaVersion = 5;
+      delete data.tables.custom_sidequests;
+      delete data.tables.packs[0].notes;
+    });
+    pick(old);
+
+    const plan = await prepareImport();
+    expect(plan?.counts).toEqual({ gear: 2, packs: 1, journal: 2, quests: 0, photos: 2 });
+    await applyImport(plan!);
+
+    const after = await readAllTables();
+    expect(after.custom_sidequests).toEqual([]);
+    expect(after.packs).toMatchObject([{ id: 4, name: 'Weekend', notes: null }]);
+    expect(after.pack_items).toHaveLength(2);
   });
 
   it('does nothing when the picker is cancelled', async () => {
@@ -249,7 +284,7 @@ describe('a failing import', () => {
     ['a photo with a wrong checksum', corrupted, 'damaged'],
     [
       'a newer schema version',
-      (zip) => rezip(zip, (_, data) => (data.schemaVersion = 6)),
+      (zip) => rezip(zip, (_, data) => (data.schemaVersion = 7)),
       'Update the app',
     ],
     [
@@ -280,6 +315,16 @@ describe('a failing import', () => {
     [
       'a missing table',
       (zip) => rezip(zip, (_, data) => delete data.tables.settings),
+      'not a valid',
+    ],
+    [
+      'custom sidequests missing from a current backup',
+      (zip) => rezip(zip, (_, data) => delete data.tables.custom_sidequests),
+      'not a valid',
+    ],
+    [
+      'pack notes missing from a current backup',
+      (zip) => rezip(zip, (_, data) => delete data.tables.packs[0].notes),
       'not a valid',
     ],
     [

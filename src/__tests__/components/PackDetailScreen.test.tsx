@@ -1,10 +1,14 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ComponentProps } from 'react';
 
 import { PackDetailScreen } from '@/screens/packs/PackDetailScreen';
+import { __setDbForTests } from '@/storage/database';
+import { migrate } from '@/storage/migrations';
 import { useGearStore } from '@/store/gearStore';
 import { usePackStore } from '@/store/packStore';
 import type { GearItem, PackItem } from '@/types';
+
+import { createTestDb } from '../helpers/testDb';
 
 jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn() }));
 jest.mock('expo-file-system', () => ({}));
@@ -38,13 +42,15 @@ const row = (gearItemId: number, isPacked = false): PackItem => ({
 
 beforeEach(() => {
   usePackStore.setState({
-    packs: [{ id: 7, name: 'Weekend', description: null, createdAt: '', updatedAt: '' }],
+    packs: [{ id: 7, name: 'Weekend', description: null, notes: null, createdAt: '', updatedAt: '' }],
     rows: [row(1, true), row(2)],
   });
 });
 
+const navigation = { goBack: jest.fn(), replace: jest.fn(), isFocused: () => true };
+
 const renderScreen = () => {
-  const props = { navigation: { goBack: jest.fn() }, route: { params: { packId: 7 } } };
+  const props = { navigation, route: { params: { packId: 7 } } };
   return render(
     <PackDetailScreen {...(props as unknown as ComponentProps<typeof PackDetailScreen>)} />,
   );
@@ -70,5 +76,67 @@ describe('PackDetailScreen value', () => {
     await renderScreen();
 
     expect(screen.queryByText(/Pack value/)).toBeNull();
+  });
+});
+
+describe('PackDetailScreen tools', () => {
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    const db = createTestDb();
+    await migrate(db);
+    __setDbForTests(db);
+    await db.execAsync(`
+      INSERT INTO gear_items (id, name, category, weight_grams, weight_class, created_at, updated_at)
+        VALUES (1, 'Item 1', 'Shelter', 100, 'Base Weight', 'a', 'a');
+      INSERT INTO packs (id, name, created_at, updated_at) VALUES (7, 'Weekend', 'a', 'a');
+      INSERT INTO pack_items (pack_id, gear_item_id, is_packed, added_at) VALUES (7, 1, 1, 'a');
+    `);
+    useGearStore.setState({ items: [gear(1, null)] });
+    await usePackStore.getState().hydrate();
+  });
+
+  const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+
+  it('duplicates the pack and opens the copy', async () => {
+    await renderScreen();
+
+    await press('Pack options');
+    await press('Duplicate');
+
+    const copy = usePackStore.getState().packs[1];
+    expect(copy.name).toBe('Weekend (Copy)');
+    expect(navigation.replace).toHaveBeenCalledWith('PackDetail', { packId: copy.id });
+  });
+
+  it('unchecks all only after asking, and offers it only with something packed', async () => {
+    await renderScreen();
+    await press('Pack options');
+    await press('Uncheck all');
+
+    expect(screen.getByText('Uncheck all?')).toBeOnTheScreen();
+    expect(usePackStore.getState().rows[0].isPacked).toBe(true);
+    await press('Uncheck all');
+
+    expect(usePackStore.getState().rows[0].isPacked).toBe(false);
+    await press('Pack options');
+    expect(screen.queryByRole('button', { name: 'Uncheck all' })).toBeNull();
+  });
+
+  it('adds, edits and removes the notes', async () => {
+    await renderScreen();
+
+    await fireEvent.press(screen.getByText('Add notes'));
+    await fireEvent.changeText(screen.getByLabelText('Notes & reminders'), 'Buy fuel');
+    await press('Save');
+
+    expect(screen.getByText('Buy fuel')).toBeOnTheScreen();
+    expect(usePackStore.getState().packs[0].notes).toBe('Buy fuel');
+
+    await fireEvent.press(screen.getByText('Buy fuel'));
+    await fireEvent.changeText(screen.getByLabelText('Notes & reminders'), '  ');
+    await press('Save');
+
+    expect(screen.getByText('Add notes')).toBeOnTheScreen();
+    expect(usePackStore.getState().packs[0].notes).toBeNull();
   });
 });

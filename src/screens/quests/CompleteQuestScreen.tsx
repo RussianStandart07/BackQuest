@@ -13,10 +13,11 @@ import { PhotoPickerHeader } from '@/components/gear/PhotoPickerHeader';
 import { formatCoords } from '@/components/journal/JournalCard';
 import { PackPicker } from '@/components/journal/PackPicker';
 import { MAX_NOTE_LENGTH } from '@/constants/limits';
-import { SIDEQUEST_POOL } from '@/data/sidequests';
+import { questById } from '@/data/sidequests';
 import { completeQuest } from '@/services/completeQuestService';
 import { pickFromCamera, pickFromGallery, recoverPendingPhoto } from '@/services/imageService';
 import { getCoordsOrNull } from '@/services/locationService';
+import { useCustomQuestStore } from '@/store/customQuestStore';
 import { useJournalStore } from '@/store/journalStore';
 import { useQuestStore } from '@/store/questStore';
 import { radius, spacing } from '@/theme/spacing';
@@ -40,8 +41,8 @@ export function CompleteQuestScreen({
   // Looked up once: completing clears the active quest, which must not blank the screen.
   const [quest] = useState(() =>
     useQuestStore.getState().active?.sidequestId === sidequestId
-      ? SIDEQUEST_POOL.find((item) => item.id === sidequestId)
-      : undefined,
+      ? questById(sidequestId, useCustomQuestStore.getState().quests)
+      : null,
   );
   const [photo, setPhoto] = useState<string | null>(null);
   const [note, setNote] = useState('');

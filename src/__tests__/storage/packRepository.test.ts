@@ -5,13 +5,17 @@ import {
   addItem,
   createPack,
   deletePack,
+  duplicatePack,
   listPackItems,
   listPacks,
   removeItem,
   setPacked,
+  setPackNotes,
+  uncheckAll,
   updatePack,
 } from '@/storage/packRepository';
 import type { GearInput } from '@/types';
+import { copyName } from '@/utils/packSummary';
 
 import { createTestDb } from '../helpers/testDb';
 
@@ -29,8 +33,10 @@ const tent: GearInput = {
   price: null,
 };
 
+let db: ReturnType<typeof createTestDb>;
+
 beforeEach(async () => {
-  const db = createTestDb();
+  db = createTestDb();
   await migrate(db);
   __setDbForTests(db);
   jest.useFakeTimers();
@@ -52,6 +58,7 @@ describe('packRepository', () => {
     expect(first).toEqual({
       ...weekend,
       id: expect.any(Number),
+      notes: null,
       createdAt: '2026-01-01T10:00:00.000Z',
       updatedAt: '2026-01-01T10:00:00.000Z',
     });
@@ -68,6 +75,7 @@ describe('packRepository', () => {
       id: created.id,
       name: 'Week',
       description: null,
+      notes: null,
       createdAt: created.createdAt,
       updatedAt: '2026-02-02T12:00:00.000Z',
     });
@@ -144,5 +152,88 @@ describe('packRepository', () => {
 
     await deleteGear(gear.id);
     expect(await listPackItems()).toEqual([kept]);
+  });
+});
+
+describe('pack tools', () => {
+  /** A pack with notes and two items, the first one packed. */
+  async function packedPack(name = 'Weekend') {
+    const gear = [await createGear(tent), await createGear({ ...tent, name: 'Stove' })];
+    const pack = await createPack({ name, description: 'Two nights' });
+    for (const item of gear) await addItem(pack.id, item.id);
+    await setPacked(pack.id, gear[0].id, true);
+    return { pack: await setPackNotes(pack.id, 'Buy fuel'), gear };
+  }
+
+  const itemsOf = async (packId: number) =>
+    (await listPackItems()).filter((row) => row.packId === packId);
+
+  it('stores and clears notes, which an edit of the pack keeps', async () => {
+    const { id } = await createPack(weekend);
+
+    expect((await setPackNotes(id, 'Buy fuel')).notes).toBe('Buy fuel');
+    expect((await updatePack(id, weekend)).notes).toBe('Buy fuel');
+    expect((await setPackNotes(id, null)).notes).toBeNull();
+    await expect(setPackNotes(999, 'x')).rejects.toThrow('does not exist');
+  });
+
+  it('duplicates a pack with its description, notes and gear, all unpacked', async () => {
+    const { pack, gear } = await packedPack();
+
+    const copy = await duplicatePack(pack.id);
+
+    expect(copy.pack).toMatchObject({
+      name: 'Weekend (Copy)',
+      description: 'Two nights',
+      notes: 'Buy fuel',
+    });
+    expect(copy.pack.id).not.toBe(pack.id);
+    expect(copy.rows.map((row) => [row.gearItemId, row.isPacked])).toEqual([
+      [gear[0].id, false],
+      [gear[1].id, false],
+    ]);
+    expect(await itemsOf(copy.pack.id)).toEqual(copy.rows);
+    expect((await itemsOf(pack.id)).map((row) => row.isPacked)).toEqual([true, false]);
+  });
+
+  it('shortens a long name so that the copy is at most 80 characters', async () => {
+    const { pack } = await packedPack('x'.repeat(80));
+
+    const copy = await duplicatePack(pack.id);
+
+    expect(copy.pack.name).toBe(`${'x'.repeat(73)} (Copy)`);
+    expect(copy.pack.name).toHaveLength(80);
+  });
+
+  it('does not cut a character in half', () => {
+    expect(copyName(`${'x'.repeat(72)}🏕`)).toBe(`${'x'.repeat(72)} (Copy)`);
+  });
+
+  it('writes nothing when copying the items fails', async () => {
+    const { pack } = await packedPack();
+    const packs = await listPacks();
+    const items = await listPackItems();
+    const run = db.runAsync.bind(db);
+    jest.spyOn(db, 'runAsync').mockImplementation(async (sql, ...params) => {
+      if (sql.includes('INSERT INTO pack_items')) throw new Error('disk full');
+      return run(sql, ...params);
+    });
+
+    await expect(duplicatePack(pack.id)).rejects.toThrow('disk full');
+
+    expect(await listPacks()).toEqual(packs);
+    expect(await listPackItems()).toEqual(items);
+  });
+
+  it('unchecks every item of one pack only', async () => {
+    const { pack, gear } = await packedPack();
+    const other = await createPack({ name: 'Alps', description: null });
+    await addItem(other.id, gear[0].id);
+    await setPacked(other.id, gear[0].id, true);
+
+    await uncheckAll(pack.id);
+
+    expect((await itemsOf(pack.id)).map((row) => row.isPacked)).toEqual([false, false]);
+    expect((await itemsOf(other.id)).map((row) => row.isPacked)).toEqual([true]);
   });
 });

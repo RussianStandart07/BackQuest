@@ -8,6 +8,7 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PillHeader } from '@/components/common/PillHeader';
 import { Screen } from '@/components/common/Screen';
+import { CustomQuestList } from '@/components/quests/CustomQuestList';
 import { QuestCard } from '@/components/quests/QuestCard';
 import { useActiveSidequest, useQuestStore } from '@/store/questStore';
 import { spacing } from '@/theme/spacing';
@@ -99,6 +100,14 @@ export function SidequestsScreen() {
             {lastError}
           </Text>
         ) : null}
+        <Button
+          label="+ Custom Sidequest"
+          variant="plain"
+          onPress={() => navigation.navigate('CustomQuestForm', { mode: 'create' })}
+        />
+        <CustomQuestList
+          onEdit={(questId) => navigation.navigate('CustomQuestForm', { mode: 'edit', questId })}
+        />
       </ScrollView>
 
       <ConfirmDialog

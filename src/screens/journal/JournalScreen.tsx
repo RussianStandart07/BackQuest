@@ -11,13 +11,16 @@ import { PillHeader } from '@/components/common/PillHeader';
 import { Screen } from '@/components/common/Screen';
 import { SearchBar } from '@/components/common/SearchBar';
 import { JournalCard } from '@/components/journal/JournalCard';
-import { entryPlace } from '@/data/sidequests';
+import { ProgressSummaryCard } from '@/components/journal/ProgressSummaryCard';
+import { entryPlace, questById } from '@/data/sidequests';
+import { useCustomQuestStore } from '@/store/customQuestStore';
 import { useJournalStore } from '@/store/journalStore';
 import { usePackStore } from '@/store/packStore';
 import { radius, spacing } from '@/theme/spacing';
 import { createThemedStyles } from '@/theme/useTheme';
-import type { RootStackParamList } from '@/types';
+import type { JournalEntry, RootStackParamList } from '@/types';
 import { filterJournal, type JournalFilters, type JournalKind } from '@/utils/journalFilter';
+import { summarizeProgress } from '@/utils/progress';
 
 const NO_FILTERS: JournalFilters = { query: '', kind: 'All', range: null, packId: null };
 const KIND_CHIPS: FilterChip<JournalKind>[] = [
@@ -34,15 +37,20 @@ export function JournalScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const entries = useJournalStore((state) => state.entries);
   const packs = usePackStore((state) => state.packs);
+  const customQuests = useCustomQuestStore((state) => state.quests);
   const [filters, setFilters] = useState(NO_FILTERS);
   const setFilter = <K extends keyof JournalFilters>(key: K, value: JournalFilters[K]) =>
     setFilters((current) => ({ ...current, [key]: value }));
 
+  const placeOf = useCallback(
+    (entry: JournalEntry) => entryPlace(entry, customQuests),
+    [customQuests],
+  );
   // The pickers offer only what the journal contains.
   const ranges = useMemo(() => {
-    const found = entries.flatMap((entry) => entryPlace(entry).mountainRange ?? []);
+    const found = entries.flatMap((entry) => placeOf(entry).mountainRange ?? []);
     return [...new Set(found)].sort((a, b) => a.localeCompare(b));
-  }, [entries]);
+  }, [entries, placeOf]);
   const usedPacks = useMemo(() => {
     const ids = new Set(entries.map((entry) => entry.packId));
     return packs.filter((pack) => ids.has(pack.id));
@@ -53,8 +61,14 @@ export function JournalScreen() {
   const packId = usedPacks.some((pack) => pack.id === filters.packId) ? filters.packId : null;
   const { query, kind } = filters;
   const shown = useMemo(
-    () => filterJournal(entries, { query, kind, range, packId }, entryPlace),
-    [entries, query, kind, range, packId],
+    () => filterJournal(entries, { query, kind, range, packId }, placeOf),
+    [entries, query, kind, range, packId, placeOf],
+  );
+
+  // Over all entries, whatever the search and filters show.
+  const progress = useMemo(
+    () => summarizeProgress(entries, (id) => questById(id, customQuests)),
+    [entries, customQuests],
   );
 
   const open = useCallback(
@@ -128,6 +142,7 @@ export function JournalScreen() {
             data={shown}
             keyExtractor={(entry) => String(entry.id)}
             renderItem={({ item }) => <JournalCard entry={item} onPress={open} onEdit={edit} />}
+            ListHeaderComponent={progress ? <ProgressSummaryCard progress={progress} /> : undefined}
             ListEmptyComponent={<NoMatches onClear={() => setFilters(NO_FILTERS)} />}
             contentContainerStyle={styles.list}
             keyboardShouldPersistTaps="handled"

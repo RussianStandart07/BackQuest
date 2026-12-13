@@ -16,7 +16,7 @@ describe('sidequest pool', () => {
   });
 
   it.each(SIDEQUEST_POOL)('$id has valid fields', (quest) => {
-    for (const text of [quest.title, quest.description, quest.place, quest.mountainRange]) {
+    for (const text of [quest.title, quest.description, quest.place!, quest.mountainRange]) {
       expect(text.trim()).not.toBe('');
     }
     expect(['Nature', 'Photography', 'Mindfulness', 'Fitness', 'Exploration', 'Camp Life'])

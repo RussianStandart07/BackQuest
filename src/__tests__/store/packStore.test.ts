@@ -206,3 +206,65 @@ describe('packStore', () => {
     expect(store().lastError).toBe('Could not load your packs.');
   });
 });
+
+describe('packStore pack tools', () => {
+  /** One pack with one packed item. */
+  async function packedPack(): Promise<number> {
+    await useGearStore.getState().add(tent);
+    const gearId = useGearStore.getState().items[0].id;
+    await store().create({ name: 'Weekend', description: null });
+    const packId = store().packs[0].id;
+    await store().setItemInPack(packId, gearId, true);
+    await store().togglePacked(packId, gearId);
+    return packId;
+  }
+
+  it('adds the copy to the state, as a restart would load it', async () => {
+    const packId = await packedPack();
+
+    const copyId = await store().duplicate(packId);
+
+    expect(rowsOf(copyId!)).toMatchObject([{ isPacked: false }]);
+    const { packs, rows } = store();
+    await restart();
+    expect(store().packs).toEqual(packs);
+    expect(store().rows).toEqual(rows);
+  });
+
+  it('unchecks all and saves notes', async () => {
+    const packId = await packedPack();
+
+    expect(await store().uncheckAll(packId)).toBe(true);
+    expect(await store().setNotes(packId, '  Buy fuel  ')).toBe(true);
+
+    expect(rowsOf(packId)).toMatchObject([{ isPacked: false }]);
+    expect(store().packs[0].notes).toBe('Buy fuel');
+    await restart();
+    expect(rowsOf(packId)).toMatchObject([{ isPacked: false }]);
+    expect(store().packs[0].notes).toBe('Buy fuel');
+
+    await store().setNotes(packId, '   ');
+    expect((await listPacks())[0].notes).toBeNull();
+  });
+
+  it('leaves the state unchanged when a write fails', async () => {
+    const packId = await packedPack();
+    const { packs, rows } = store();
+    jest.spyOn(db, 'runAsync').mockRejectedValue(new Error('disk full'));
+
+    expect(await store().duplicate(packId)).toBeNull();
+    expect(await store().uncheckAll(packId)).toBe(false);
+    expect(await store().setNotes(packId, 'x')).toBe(false);
+
+    expect(store().packs).toBe(packs);
+    expect(store().rows).toBe(rows);
+    expect(store().lastError).toBe('Could not save the notes.');
+  });
+
+  it('rejects notes over 500 characters', async () => {
+    const packId = await packedPack();
+
+    expect(await store().setNotes(packId, 'x'.repeat(501))).toBe(false);
+    expect((await listPacks())[0].notes).toBeNull();
+  });
+});

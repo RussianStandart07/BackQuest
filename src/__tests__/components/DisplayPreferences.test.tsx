@@ -60,6 +60,7 @@ const pack = (id: number, name: string, createdAt: string) => ({
   id,
   name,
   description: null,
+  notes: null,
   createdAt,
   updatedAt: createdAt,
 });

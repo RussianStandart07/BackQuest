@@ -1,5 +1,6 @@
 import type { Pack, PackInput, PackItem } from '@/types';
 import { nowIso } from '@/utils/date';
+import { copyName } from '@/utils/packSummary';
 
 import { getDb } from './database';
 
@@ -7,6 +8,7 @@ interface PackRow {
   id: number;
   name: string;
   description: string | null;
+  notes: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -24,6 +26,7 @@ function toPack(row: PackRow): Pack {
     id: row.id,
     name: row.name,
     description: row.description,
+    notes: row.notes,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -54,7 +57,7 @@ export async function createPack(input: PackInput): Promise<Pack> {
     now,
     now,
   );
-  return { ...input, id: lastInsertRowId, createdAt: now, updatedAt: now };
+  return { ...input, id: lastInsertRowId, notes: null, createdAt: now, updatedAt: now };
 }
 
 export async function updatePack(id: number, input: PackInput): Promise<Pack> {
@@ -71,11 +74,73 @@ export async function updatePack(id: number, input: PackInput): Promise<Pack> {
     now,
     id,
   );
-  return { ...input, id, createdAt: existing.created_at, updatedAt: now };
+  return { ...input, id, notes: existing.notes, createdAt: existing.created_at, updatedAt: now };
 }
 
 export async function deletePack(id: number): Promise<void> {
   await getDb().runAsync('DELETE FROM packs WHERE id = ?', id);
+}
+
+/** `notes` is already trimmed, within the limit, and null when empty. */
+export async function setPackNotes(id: number, notes: string | null): Promise<Pack> {
+  await getDb().runAsync(
+    'UPDATE packs SET notes = ?, updated_at = ? WHERE id = ?',
+    notes,
+    nowIso(),
+    id,
+  );
+  const row = await getDb().getFirstAsync<PackRow>('SELECT * FROM packs WHERE id = ?', id);
+  if (!row) {
+    throw new Error(`Pack ${id} does not exist.`);
+  }
+  return toPack(row);
+}
+
+/**
+ * A new pack named "<name> (Copy)" with the same description, notes and gear, nothing packed.
+ * Either all of it is written or nothing.
+ */
+export async function duplicatePack(id: number): Promise<{ pack: Pack; rows: PackItem[] }> {
+  const db = getDb();
+  let copy: { pack: Pack; rows: PackItem[] } | undefined;
+  await db.withTransactionAsync(async () => {
+    const source = await db.getFirstAsync<PackRow>('SELECT * FROM packs WHERE id = ?', id);
+    if (!source) {
+      throw new Error(`Pack ${id} does not exist.`);
+    }
+    const now = nowIso();
+    const { lastInsertRowId } = await db.runAsync(
+      `INSERT INTO packs (name, description, notes, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?)`,
+      copyName(source.name),
+      source.description,
+      source.notes,
+      now,
+      now,
+    );
+    await db.runAsync(
+      `INSERT INTO pack_items (pack_id, gear_item_id, added_at)
+       SELECT ?, gear_item_id, ? FROM pack_items WHERE pack_id = ? ORDER BY id`,
+      lastInsertRowId,
+      now,
+      id,
+    );
+    const pack = await db.getFirstAsync<PackRow>(
+      'SELECT * FROM packs WHERE id = ?',
+      lastInsertRowId,
+    );
+    const rows = await db.getAllAsync<PackItemRow>(
+      'SELECT * FROM pack_items WHERE pack_id = ? ORDER BY id',
+      lastInsertRowId,
+    );
+    copy = { pack: toPack(pack!), rows: rows.map(toPackItem) };
+  });
+  return copy!;
+}
+
+/** Unpacks every item of the pack. */
+export async function uncheckAll(packId: number): Promise<void> {
+  await getDb().runAsync('UPDATE pack_items SET is_packed = 0 WHERE pack_id = ?', packId);
 }
 
 /** The memberships of all packs, in the order they were added. */

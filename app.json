@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "temp_expo",
+    "name": "BackQuest",
     "slug": "temp_expo",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -10,11 +10,10 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.backquest.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#DCEFE6",
+        "foregroundImage": "./assets/adaptive-icon.png"
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
@@ -28,7 +27,14 @@
     },
     "plugins": [
       "expo-sqlite",
-      "expo-splash-screen",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "backgroundColor": "#DCEFE6"
+        }
+      ],
       "expo-font",
       ["expo-image-picker", { "microphonePermission": false }],
       "expo-location",

@@ -14,7 +14,7 @@ export const photoBytes = (seed: number) =>
 export const addPhoto = (path: string, seed: number) =>
   files.set(`${DOCUMENT}/${path}`, photoBytes(seed));
 
-/** Rows in all six tables, with gaps in the ids, and the photos they reference. */
+/** Rows in all seven tables, with gaps in the ids, and the photos they reference. */
 export async function seedData(db: Db): Promise<void> {
   await db.execAsync(`
     INSERT INTO gear_items VALUES
@@ -23,7 +23,8 @@ export async function seedData(db: Db): Promise<void> {
       (7, 'Stove', NULL, 'Cooking', 90, 'Base Weight', NULL, NULL,
        '2026-01-01T10:00:00.000Z', '2026-01-01T10:00:00.000Z', NULL);
     INSERT INTO packs VALUES
-      (4, 'Weekend', 'Short trip', '2026-02-01T10:00:00.000Z', '2026-02-01T10:00:00.000Z');
+      (4, 'Weekend', 'Short trip', '2026-02-01T10:00:00.000Z', '2026-02-01T10:00:00.000Z',
+       'Charge the powerbank');
     INSERT INTO pack_items VALUES
       (11, 4, 3, 1, '2026-02-02T10:00:00.000Z'),
       (12, 4, 7, 0, '2026-02-02T10:00:00.000Z');
@@ -33,6 +34,11 @@ export async function seedData(db: Db): Promise<void> {
        '2026-04-01T18:00:00.000Z', 48.5, 17.3, 'Windy'),
       (6, NULL, 'Kriváň – výstup', NULL, 'Vysoké Tatry', NULL, NULL,
        '2026-05-01T18:00:00.000Z', NULL, NULL, NULL);
+    INSERT INTO custom_sidequests VALUES
+      (2, 'My ridge', 'Walk it.', 'Home Hills', 'Higher Ranges', 1500, 12.5, 4, 'Hard',
+       '2026-01-01T10:00:00.000Z', '2026-01-01T10:00:00.000Z', NULL),
+      (8, 'Old walk', 'Gone.', 'Home Hills', 'Higher Ranges', 900, 8, 1, 'Easy',
+       '2026-01-01T10:00:00.000Z', '2026-01-01T10:00:00.000Z', '2026-03-01T10:00:00.000Z');
     INSERT INTO settings VALUES ('darkMode', 'true'), ('currency', '"CZK"');
   `);
   addPhoto('gear/100-aaaa.jpg', 1);

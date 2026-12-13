@@ -12,13 +12,14 @@ import { Screen } from '@/components/common/Screen';
 import { TextField } from '@/components/common/TextField';
 import { PhotoPickerHeader } from '@/components/gear/PhotoPickerHeader';
 import { PackPicker } from '@/components/journal/PackPicker';
-import { MOUNTAIN_RANGES, SIDEQUEST_POOL } from '@/data/sidequests';
+import { MOUNTAIN_RANGES, offeredQuests, questById } from '@/data/sidequests';
 import {
   photoUri,
   pickFromCamera,
   pickFromGallery,
   recoverPendingPhoto,
 } from '@/services/imageService';
+import { useCustomQuestStore } from '@/store/customQuestStore';
 import { useJournalStore } from '@/store/journalStore';
 import { radius, spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
@@ -72,6 +73,7 @@ export function JournalFormScreen({
   const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState<'delete' | 'cameraDenied' | null>(null);
   const busy = useRef(false);
+  const customQuests = useCustomQuestStore((state) => state.quests);
 
   useEffect(() => {
     recoverPendingPhoto().then(
@@ -91,7 +93,7 @@ export function JournalFormScreen({
   };
 
   const linkQuest = (sidequestId: string | null) => {
-    const quest = SIDEQUEST_POOL.find((item) => item.id === sidequestId);
+    const quest = sidequestId === null ? null : questById(sidequestId, customQuests);
     setValues((current) => {
       if (sidequestId === null) {
         return { ...current, sidequestId, questDescription: null };
@@ -189,8 +191,8 @@ export function JournalFormScreen({
   const shownPhoto = newPhotoUri ?? (values.photoPath ? photoUri(values.photoPath) : null);
   const questLabel = (id: string) => {
     if (id === NONE) return 'None';
-    const quest = SIDEQUEST_POOL.find((item) => item.id === id);
-    return quest ? `${quest.title} (${quest.place})` : 'Unknown quest';
+    const quest = questById(id, customQuests);
+    return quest ? `${quest.title} (${quest.place ?? quest.mountainRange})` : 'Unknown quest';
   };
 
   return (
@@ -239,7 +241,7 @@ export function JournalFormScreen({
                 label="Linked sidequest"
                 value={values.sidequestId ?? NONE}
                 options={withCurrent(
-                  [NONE, ...SIDEQUEST_POOL.map((quest) => quest.id)],
+                  [NONE, ...offeredQuests(customQuests).map((quest) => quest.id)],
                   existing?.sidequestId,
                 )}
                 format={questLabel}

@@ -14,7 +14,7 @@ export function QuestCard({ quest }: { quest: Sidequest }) {
   // Deterministic thousands separator, as for weights.
   const elevation = String(quest.elevationM).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const details: { icon: IconName; text: string }[] = [
-    { icon: 'map-marker-outline', text: `${quest.place}, ${elevation} m` },
+    { icon: 'map-marker-outline', text: quest.place ? `${quest.place}, ${elevation} m` : `${elevation} m` },
     { icon: 'image-filter-hdr', text: quest.mountainRange },
     { icon: 'map-marker-distance', text: `≈ ${quest.distanceKm} km` },
     { icon: 'clock-outline', text: quest.days === 1 ? 'Day hike' : `${quest.days} days` },

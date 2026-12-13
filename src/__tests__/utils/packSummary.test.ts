@@ -174,7 +174,7 @@ describe('validatePackInput', () => {
 
 describe('pack ordering', () => {
   const entry = (id: number, name: string, plannedGrams: number, createdAt: string) => ({
-    pack: { id, name, description: null, createdAt, updatedAt: createdAt },
+    pack: { id, name, description: null, notes: null, createdAt, updatedAt: createdAt },
     summary: { plannedGrams },
   });
   const entries = [

@@ -4,12 +4,16 @@ import {
   addItem,
   createPack,
   deletePack,
+  duplicatePack,
   listPackItems,
   listPacks,
   removeItem,
   setPacked,
+  setPackNotes,
+  uncheckAll,
   updatePack,
 } from '@/storage/packRepository';
+import { MAX_NOTE_LENGTH } from '@/constants/limits';
 import type { Pack, PackInput, PackItem } from '@/types';
 
 import { useJournalStore } from './journalStore';
@@ -26,6 +30,11 @@ interface PackState {
   remove: (id: number) => Promise<boolean>;
   setItemInPack: (packId: number, gearId: number, inPack: boolean) => Promise<boolean>;
   togglePacked: (packId: number, gearId: number) => Promise<boolean>;
+  /** Resolves to the id of the copy, or to null when nothing was saved. */
+  duplicate: (id: number) => Promise<number | null>;
+  uncheckAll: (id: number) => Promise<boolean>;
+  /** Blank text removes the notes. */
+  setNotes: (id: number, text: string) => Promise<boolean>;
   /** Forgets a deleted gear item; its rows are already gone from the database (cascade). */
   dropGear: (gearId: number) => void;
 }
@@ -88,6 +97,44 @@ export const usePackStore = create<PackState>()((set, get) => {
       });
       useJournalStore.getState().unlinkPack(id);
       return true;
+    },
+
+    async duplicate(id) {
+      try {
+        const { pack, rows } = await duplicatePack(id);
+        set({ packs: [...get().packs, pack], rows: [...get().rows, ...rows], lastError: null });
+        return pack.id;
+      } catch (error) {
+        fail('Could not duplicate the pack.', error);
+        return null;
+      }
+    },
+
+    async uncheckAll(id) {
+      try {
+        await uncheckAll(id);
+      } catch (error) {
+        return fail('Could not update the checklist.', error);
+      }
+      set({
+        rows: get().rows.map((row) => (row.packId === id ? { ...row, isPacked: false } : row)),
+        lastError: null,
+      });
+      return true;
+    },
+
+    async setNotes(id, text) {
+      const notes = text.trim() || null;
+      try {
+        if (notes && notes.length > MAX_NOTE_LENGTH) {
+          throw new Error('The notes are too long.');
+        }
+        const saved = await setPackNotes(id, notes);
+        set({ packs: get().packs.map((pack) => (pack.id === id ? saved : pack)), lastError: null });
+        return true;
+      } catch (error) {
+        return fail('Could not save the notes.', error);
+      }
     },
 
     async setItemInPack(packId, gearId, inPack) {

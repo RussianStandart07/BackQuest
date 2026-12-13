@@ -127,6 +127,26 @@ CREATE TABLE settings (
 );
 `;
 
+/** Schema v6 (DESIGN.md section 4.3.5): pack notes and custom sidequests. No row is rewritten. */
+const MIGRATION_6 = `
+ALTER TABLE packs ADD COLUMN notes TEXT;
+CREATE TABLE custom_sidequests (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  title           TEXT    NOT NULL CHECK (length(trim(title)) > 0),
+  description     TEXT    NOT NULL CHECK (length(trim(description)) > 0),
+  mountain_range  TEXT    NOT NULL CHECK (length(trim(mountain_range)) > 0),
+  region          TEXT    NOT NULL CHECK (region IN
+                    ('Western & Central','Eastern & Southern','Higher Ranges')),
+  elevation_m     INTEGER NOT NULL CHECK (elevation_m BETWEEN 1 AND 9000),
+  distance_km     REAL    NOT NULL CHECK (distance_km > 0 AND distance_km <= 1000),
+  days            INTEGER NOT NULL CHECK (days BETWEEN 1 AND 30),
+  difficulty      TEXT    NOT NULL CHECK (difficulty IN ('Easy','Medium','Hard')),
+  created_at      TEXT    NOT NULL,
+  updated_at      TEXT    NOT NULL,
+  deleted_at      TEXT                       -- set = hidden, still resolved for past entries
+);
+`;
+
 interface Migration {
   sql: string;
   /** Set when a table that others reference is dropped, which needs foreign keys off. */
@@ -140,8 +160,9 @@ const MIGRATIONS: Migration[] = [
   { sql: MIGRATION_3, rebuildsReferencedTable: true },
   { sql: MIGRATION_4 },
   { sql: MIGRATION_5 },
+  { sql: MIGRATION_6 },
 ];
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 /** Applies each missing version in order. A no-op when the database is up to date. */
 export async function migrate(db: Db): Promise<void> {

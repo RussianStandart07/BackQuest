@@ -1,10 +1,12 @@
 import { create } from 'zustand';
 
-import { SIDEQUEST_POOL } from '@/data/sidequests';
+import { offeredQuests, questById } from '@/data/sidequests';
 import { clearActiveQuest, getActiveQuest, setActiveQuest } from '@/storage/questRepository';
 import type { ActiveQuest, Sidequest } from '@/types';
 import { nowIso } from '@/utils/date';
 import { pickRandomQuest } from '@/utils/questPicker';
+
+import { useCustomQuestStore } from './customQuestStore';
 
 interface QuestState {
   /** The generated quest that has not been accepted; kept in memory only. */
@@ -31,7 +33,8 @@ export const useQuestStore = create<QuestState>()((set, get) => {
 
   const pick = (excludeIds: string[]) => {
     if (get().active) return;
-    set({ candidate: pickRandomQuest(SIDEQUEST_POOL, excludeIds), lastError: null });
+    const pool = offeredQuests(useCustomQuestStore.getState().quests);
+    set({ candidate: pickRandomQuest(pool, excludeIds), lastError: null });
   };
 
   return {
@@ -87,8 +90,17 @@ export const useQuestStore = create<QuestState>()((set, get) => {
   };
 });
 
-/** The bundled entry of the active quest. */
+// A custom quest can be edited or deleted while it is the candidate.
+useCustomQuestStore.subscribe(({ quests }) => {
+  const { candidate } = useQuestStore.getState();
+  if (!candidate?.custom) return;
+  const current = offeredQuests(quests).find((quest) => quest.id === candidate.id) ?? null;
+  if (current !== candidate) useQuestStore.setState({ candidate: current });
+});
+
+/** The details of the active quest. */
 export function useActiveSidequest(): Sidequest | null {
   const id = useQuestStore((state) => state.active?.sidequestId);
-  return SIDEQUEST_POOL.find((quest) => quest.id === id) ?? null;
+  const custom = useCustomQuestStore((state) => state.quests);
+  return id === undefined ? null : questById(id, custom);
 }
